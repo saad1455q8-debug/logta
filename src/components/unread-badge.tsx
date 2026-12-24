@@ -1,0 +1,9 @@
+export function UnreadBadge({ count }: { count: number }) {
+  if (!count) return null;
+  return (
+    <span className="absolute -end-1 -top-1 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-danger px-1 text-[0.68rem] leading-none font-semibold text-white">
+      {count > 9 ? "+9" : count}
+      <span className="sr-only"> محادثات غير مقروءة</span>
+    </span>
+  );
+}

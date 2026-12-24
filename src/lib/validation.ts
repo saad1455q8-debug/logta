@@ -1,0 +1,75 @@
+import { z } from "zod";
+
+const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+export const toLatinDigits = (text: string) => text.replace(/[٠-٩]/g, (d) => String(ARABIC_DIGITS.indexOf(d))).replace("٫", ".");
+
+/** Accepts the ways people write a Kuwaiti mobile and returns 965XXXXXXXX, or null. */
+export function parseKuwaitPhone(input: string): string | null {
+  const digits = toLatinDigits(input).replace(/\D/g, "").replace(/^00/, "");
+  const local = digits.length === 11 && digits.startsWith("965") ? digits.slice(3) : digits;
+  return /^[4569]\d{7}$/.test(local) ? `965${local}` : null;
+}
+
+/** Only same-site paths may be used after login, so a link cannot send users elsewhere. */
+export function safeNext(value: unknown, fallback = "/dashboard"): string {
+  if (typeof value !== "string" || !value.startsWith("/") || /[\\\u0000-\u001f]/.test(value)) return fallback;
+  const url = new URL(value, "http://internal");
+  return url.host === "internal" && !value.startsWith("//") ? url.pathname + url.search : fallback;
+}
+
+const id = z.coerce.number().int().positive();
+const uuid = z.guid("طلب غير صالح");
+export const phone = z.string().transform((value, ctx) => {
+  const parsed = parseKuwaitPhone(value);
+  if (!parsed) ctx.addIssue({ code: "custom", message: "أدخل رقم واتساب كويتياً من 8 أرقام" });
+  return parsed ?? "";
+});
+
+export const CONDITION_KEYS = ["new", "like_new", "good", "fair", "for_parts"] as const;
+export const MAX_IMAGES = 8;
+
+export const listingSchema = z.object({
+  id: uuid.nullable(),
+  categoryId: id,
+  title: z.string().trim().min(4, "اكتب عنواناً من 4 أحرف على الأقل").max(80, "العنوان أطول من 80 حرفاً"),
+  description: z.string().trim().min(10, "اكتب وصفاً من 10 أحرف على الأقل").max(3000, "الوصف أطول من 3000 حرف"),
+  price: z
+    .string()
+    .transform((value) => toLatinDigits(value).replace(/[,،\s]/g, ""))
+    .refine((value) => /^\d{1,7}(\.\d{1,3})?$/.test(value) && Number(value) <= 5_000_000, "أدخل سعراً صحيحاً بالدينار الكويتي")
+    .transform(Number),
+  negotiable: z.boolean(),
+  condition: z.enum(CONDITION_KEYS).nullable(),
+  governorateId: id,
+  areaId: id,
+  allowWhatsapp: z.boolean(),
+  images: z.array(z.string().max(120)).min(1, "أضف صورة واحدة على الأقل").max(MAX_IMAGES, `الحد الأقصى ${MAX_IMAGES} صور`),
+});
+export type ListingInput = z.input<typeof listingSchema>;
+
+export const username = z.string().trim().regex(/^[a-zA-Z0-9_]{3,20}$/, "اسم المستخدم من 3 إلى 20 حرفاً إنجليزياً أو رقماً أو _");
+export const displayName = z.string().trim().min(2, "اكتب اسماً من حرفين على الأقل").max(40, "الاسم أطول من 40 حرفاً");
+export const email = z.email("أدخل بريداً إلكترونياً صحيحاً");
+export const password = z
+  .string()
+  .min(8, "كلمة المرور 8 أحرف على الأقل")
+  .max(72, "كلمة المرور أطول من 72 حرفاً")
+  .regex(/[a-zA-Z]/, "أضف حرفاً إنجليزياً واحداً على الأقل إلى كلمة المرور")
+  .regex(/\d/, "أضف رقماً واحداً على الأقل إلى كلمة المرور");
+
+export const profileSchema = z.object({
+  username,
+  display_name: displayName,
+  bio: z.string().trim().max(300, "النبذة أطول من 300 حرف"),
+});
+
+export const reportSchema = z.object({
+  target: z.enum(["listing", "user"]),
+  id: uuid,
+  reason: z.enum(["fraud", "prohibited", "wrong_info", "duplicate", "offensive", "other"], "اختر سبب البلاغ"),
+  details: z.string().trim().max(1000, "التفاصيل أطول من 1000 حرف"),
+});
+
+export const messageBody = z.string().trim().min(1, "اكتب رسالة").max(2000, "الرسالة أطول من 2000 حرف");
+
+export const firstIssue = (error: z.ZodError) => error.issues[0]?.message ?? "تحقق من البيانات المدخلة.";

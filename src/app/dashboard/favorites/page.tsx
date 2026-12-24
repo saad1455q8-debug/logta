@@ -1,0 +1,29 @@
+import type { Metadata } from "next";
+import { ListingGrid } from "@/components/listing-card";
+import { EmptyState, PageTitle } from "@/components/ui";
+import { requireViewer } from "@/lib/auth";
+import { getFavoriteIds, unwrap } from "@/lib/queries";
+import { createClient } from "@/lib/supabase/server";
+import type { ListingCard } from "@/lib/types";
+
+export const metadata: Metadata = { title: "المفضلة" };
+
+export default async function FavoritesPage() {
+  await requireViewer("/dashboard/favorites");
+  const supabase = await createClient();
+  const favorites = await getFavoriteIds();
+  // The newest 100 keeps the request URL within limits.
+  const recent = unwrap(await supabase.from("favorites").select("listing_id").order("created_at", { ascending: false }).limit(100)).map((row) => row.listing_id);
+  const rows = recent.length
+    ? (unwrap(await supabase.from("listing_cards").select().in("id", recent).eq("status", "active").eq("is_hidden", false)) as ListingCard[])
+    : [];
+  const listings = rows.sort((a, b) => recent.indexOf(a.id) - recent.indexOf(b.id));
+  return (
+    <>
+      <PageTitle title="المفضلة" />
+      {listings.length > 0
+        ? <ListingGrid listings={listings} favorites={favorites} signedIn />
+        : <EmptyState title="لا توجد إعلانات محفوظة" text="اضغط القلب على أي إعلان لتجده هنا. الإعلانات المباعة أو المتوقفة لا تظهر." action={{ href: "/search", label: "تصفح الإعلانات" }} />}
+    </>
+  );
+}

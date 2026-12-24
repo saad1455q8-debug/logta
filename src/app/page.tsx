@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, Search } from "lucide-react";
-import { CategoryIcon } from "@/components/category-icon";
+import { CategoryTile } from "@/components/category-tile";
 import { ListingGrid } from "@/components/listing-card";
 import { LogoMark } from "@/components/logo";
 import { EmptyState } from "@/components/ui";
@@ -55,10 +55,7 @@ export default async function HomePage() {
           <ul className="mt-5 grid grid-cols-3 gap-3 lg:grid-cols-9">
             {categories.map((category) => (
               <li key={category.id}>
-                <Link href={`/category/${category.slug}`} className="panel flex h-full flex-col items-center gap-2.5 px-2 py-4 text-center text-sm leading-snug font-medium transition-colors hover:border-navy">
-                  <CategoryIcon name={category.icon} className="size-7 text-sage-ink" />
-                  {category.name_ar}
-                </Link>
+                <CategoryTile category={category} />
               </li>
             ))}
           </ul>

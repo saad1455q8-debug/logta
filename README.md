@@ -80,7 +80,9 @@ tests/                 unit وdb وe2e
 ### 1. Supabase
 
 1. أنشئ مشروعاً على الخطة Free في منطقة قريبة من الكويت، مثل Mumbai.
-2. ارفع قاعدة البيانات:
+2. ارفع قاعدة البيانات بإحدى طريقتين:
+   - **ربط GitHub:** من Project Settings → Integrations اختر المستودع، واجعل Working directory `.` والفرع `main`، وفعّل Deploy to production، واترك Automatic branching متوقفاً لأنه مدفوع. بعدها يطبق Supabase أي ملف جديد في `supabase/migrations` عند وصوله إلى `main`.
+   - **أو من جهازك:**
 
 </div>
 

@@ -1,0 +1,11 @@
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+# Public values only: every visitor's browser receives them.
+# Never add a Supabase secret (service_role) key here.
+[build.environment]
+  NODE_VERSION = "22"
+  NEXT_TELEMETRY_DISABLED = "1"
+  NEXT_PUBLIC_SUPABASE_URL = "https://etaoooltqdvwxuczzclh.supabase.co"
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_fyy2reFXdDq9QMjwsKI8CA_QJNFgbDP"

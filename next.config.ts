@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 
+// Netlify provides the site's own address as URL, so it does not have to be typed in.
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ?? (process.env.NETLIFY ? process.env.URL : undefined) ?? "http://localhost:3000";
+
 const config: NextConfig = {
+  env: { NEXT_PUBLIC_SITE_URL: siteUrl },
   poweredByHeader: false,
   // Photos are resized in the browser before upload, so no paid image optimiser is needed.
   images: { unoptimized: true },

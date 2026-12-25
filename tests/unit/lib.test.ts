@@ -6,7 +6,7 @@ vi.hoisted(() => {
 import { describeError, GENERIC_ERROR } from "@/lib/errors";
 import { formatAge, formatPrice, thumbUrl } from "@/lib/format";
 import { parseFilters, searchHref } from "@/lib/search";
-import { listingSchema, parseKuwaitPhone, safeNext } from "@/lib/validation";
+import { cleanEmail, email, listingSchema, parseKuwaitPhone, safeNext } from "@/lib/validation";
 
 describe("parseKuwaitPhone", () => {
   it.each(["55512345", "+965 5551 2345", "0096555512345", "٥٥٥١٢٣٤٥", "965-5551-2345"])("accepts %s", (input) => {
@@ -70,4 +70,12 @@ describe("describeError", () => {
     expect(describeError({ message: 'relation "secret" does not exist' })).toBe(GENERIC_ERROR);
     log.mockRestore();
   });
+});
+
+describe("cleanEmail", () => {
+  it.each(["a.b1@gmail.com. ", " a.b1@gmail.com", "\u200fa.b1@gmail.com\u200e", "a.b1@gmail.com."])("repairs %j", (typed) => {
+    expect(cleanEmail(typed)).toBe("a.b1@gmail.com");
+    expect(email.safeParse(cleanEmail(typed)).success).toBe(true);
+  });
+  it("does not hide a real mistake", () => expect(email.safeParse(cleanEmail("a..b@gmail.com")).success).toBe(false));
 });

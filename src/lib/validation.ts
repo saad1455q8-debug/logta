@@ -47,9 +47,11 @@ export const listingSchema = z.object({
 });
 export type ListingInput = z.input<typeof listingSchema>;
 
-export const username = z.string().trim().regex(/^[a-zA-Z0-9_]{3,20}$/, "اسم المستخدم من 3 إلى 20 حرفاً إنجليزياً أو رقماً أو _");
+export const username = z.string().trim().regex(/^[a-zA-Z0-9_]{3,20}$/, "اكتب اسم المستخدم بحروف إنجليزية أو أرقام، من 3 إلى 20، بدون مسافات أو نقاط. مثال: ahmad120");
 export const displayName = z.string().trim().min(2, "اكتب اسماً من حرفين على الأقل").max(40, "الاسم أطول من 40 حرفاً");
-export const email = z.email("أدخل بريداً إلكترونياً صحيحاً");
+export const email = z.email("تحقق من البريد الإلكتروني. مثال: name@gmail.com");
+/** Phone keyboards add a space or a full stop after an address, and copying from Arabic text adds hidden direction marks. */
+export const cleanEmail = (value: string) => value.replace(/[\s\u061c\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, "").replace(/\.+$/, "");
 export const password = z
   .string()
   .min(8, "كلمة المرور 8 أحرف على الأقل")

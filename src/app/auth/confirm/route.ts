@@ -1,12 +1,15 @@
-import { redirect } from "next/navigation";
+import { redirect as go } from "next/navigation";
 import type { NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
+import { LOCALE_COOKIE, localePath } from "@/lib/i18n/core";
 import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/validation";
 
 /** Finishes email links, our own templates (token_hash) and Supabase's default ones (code), and Google sign-in (code). */
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
+  // This address has no language of its own, so the saved choice decides.
+  const redirect = (path: string) => go(localePath(request.cookies.get(LOCALE_COOKIE)?.value === "en" ? "en" : "ar", path));
   const supabase = await createClient();
   const tokenHash = params.get("token_hash");
   const code = params.get("code");

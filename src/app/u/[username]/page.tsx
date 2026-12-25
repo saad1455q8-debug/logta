@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { getT } from "@/lib/i18n/server";
 import { Avatar } from "@/components/avatar";
 import { ListingGrid } from "@/components/listing-card";
 import { ReportButton } from "@/components/report-button";
 import { EmptyState } from "@/components/ui";
 import { getViewer } from "@/lib/auth";
-import { formatDate } from "@/lib/format";
 import { getFavoriteIds, getLatest } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/server";
 
@@ -26,6 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProfilePage({ params }: Props) {
+  const t = await getT();
   const profile = await getProfile((await params).username);
   const [viewer, favorites, listings] = await Promise.all([getViewer(), getFavoriteIds(), getLatest(100, { seller: profile.id })]);
   return (
@@ -34,15 +35,15 @@ export default async function ProfilePage({ params }: Props) {
         <Avatar name={profile.display_name} path={profile.avatar_path} size={88} />
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl md:text-3xl">{profile.display_name}</h1>
-          <p className="text-muted"><bdi>@{profile.username as string}</bdi> <span aria-hidden="true">·</span> عضو منذ {formatDate(profile.created_at)}</p>
+          <p className="text-muted"><bdi>@{profile.username as string}</bdi> <span aria-hidden="true">·</span> {t("عضو منذ")} {t.date(profile.created_at)}</p>
           {profile.bio && <p className="mt-3 max-w-2xl break-words whitespace-pre-line">{profile.bio}</p>}
         </div>
         {viewer?.id !== profile.id && <ReportButton target="user" id={profile.id} signedIn={!!viewer} />}
       </header>
-      <h2 className="mt-8 mb-5 text-2xl">الإعلانات</h2>
+      <h2 className="mt-8 mb-5 text-2xl">{t("الإعلانات")}</h2>
       {listings.length > 0
         ? <ListingGrid listings={listings} favorites={favorites} signedIn={!!viewer} />
-        : <EmptyState title="لا توجد إعلانات حالياً" text="لم ينشر هذا المستخدم إعلانات نشطة." />}
+        : <EmptyState title={t("لا توجد إعلانات حالياً")} text={t("لم ينشر هذا المستخدم إعلانات نشطة.")} />}
     </div>
   );
 }

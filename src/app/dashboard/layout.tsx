@@ -1,22 +1,28 @@
 import type { Metadata } from "next";
+import { Bell, Heart, LayoutDashboard, List, MessageCircle, Settings } from "lucide-react";
+import { getT } from "@/lib/i18n/server";
 import { SideNav } from "@/components/side-nav";
 import { requireViewer } from "@/lib/auth";
 
-export const metadata: Metadata = { title: { default: "لوحة التحكم", template: "%s | لُقطة" }, robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: { default: t("لوحة التحكم"), template: t("%s | لُقطة") }, robots: { index: false } };
+}
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  await requireViewer("/dashboard");
+  const t = await getT();
+  await requireViewer();
   const items = [
-    { href: "/dashboard", label: "نظرة عامة" },
-    { href: "/dashboard/listings", label: "إعلاناتي" },
-    { href: "/dashboard/messages", label: "المحادثات", badge: "messages" as const },
-    { href: "/dashboard/notifications", label: "الإشعارات", badge: "notifications" as const },
-    { href: "/dashboard/favorites", label: "المفضلة" },
-    { href: "/dashboard/settings", label: "الإعدادات" },
+    { href: "/dashboard", icon: <LayoutDashboard aria-hidden="true" />, label: t("نظرة عامة") },
+    { href: "/dashboard/listings", icon: <List aria-hidden="true" />, label: t("إعلاناتي") },
+    { href: "/dashboard/messages", icon: <MessageCircle aria-hidden="true" />, label: t("المحادثات"), badge: "messages" as const },
+    { href: "/dashboard/notifications", icon: <Bell aria-hidden="true" />, label: t("الإشعارات"), badge: "notifications" as const },
+    { href: "/dashboard/favorites", icon: <Heart aria-hidden="true" />, label: t("المفضلة") },
+    { href: "/dashboard/settings", icon: <Settings aria-hidden="true" />, label: t("الإعدادات") },
   ];
   return (
-    <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10 lg:py-10">
-      <SideNav label="لوحة التحكم" items={items} />
+    <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:gap-8 lg:py-10">
+      <SideNav label={t("لوحة التحكم")} items={items} />
       <div className="min-w-0">{children}</div>
     </div>
   );

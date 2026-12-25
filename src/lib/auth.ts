@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import { getRequestPath, redirectTo } from "./i18n/server";
 import { createClient } from "./supabase/server";
 import type { Viewer } from "./types";
 
@@ -28,8 +29,9 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   };
 });
 
-export async function requireViewer(next: string): Promise<Viewer> {
-  return (await getViewer()) ?? redirect(`/login?next=${encodeURIComponent(next)}`);
+/** Sends visitors to sign in, and back to the address they asked for. */
+export async function requireViewer(): Promise<Viewer> {
+  return (await getViewer()) ?? (await redirectTo(`/login?next=${encodeURIComponent(await getRequestPath())}`));
 }
 
 /** Answers 404 to everyone else, so the dashboard's existence is not confirmed. The database checks again. */

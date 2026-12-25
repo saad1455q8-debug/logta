@@ -2,12 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { getT } from "@/lib/i18n/server";
 import { requireAdmin } from "@/lib/auth";
 import { describeError } from "@/lib/errors";
 import { thumbPath } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
-import { firstIssue } from "@/lib/validation";
+import { CONDITION_KEYS, firstIssue } from "@/lib/validation";
 
 // Every action checks the role here, and the database checks it again.
 
@@ -57,12 +58,14 @@ export async function closeReport(reportId: number, status: "resolved" | "dismis
 }
 
 const name = z.string().trim().min(2, "اكتب اسماً من حرفين على الأقل").max(60, "الاسم أطول من 60 حرفاً");
+const english = z.string().trim().max(60, "الاسم أطول من 60 حرفاً").default("");
 const checkbox = z.literal("on").optional().transform(Boolean);
 const optionalId = z.coerce.number().int().positive().optional();
 
 const categorySchema = z.object({
   id: optionalId,
   name_ar: name,
+  name_en: english,
   slug: z.string().trim().regex(/^[a-z0-9-]{2,40}$/, "الرابط بأحرف إنجليزية صغيرة وأرقام و - فقط"),
   icon: z.string().max(30),
   sort_order: z.coerce.number().int().min(0).max(999),
@@ -88,7 +91,7 @@ export async function deleteCategory(id: number): Promise<ActionResult> {
   return finish((await supabase.from("categories").delete().eq("id", id)).error);
 }
 
-const governorateSchema = z.object({ id: optionalId, name_ar: name, is_active: checkbox });
+const governorateSchema = z.object({ id: optionalId, name_ar: name, name_en: english, is_active: checkbox });
 
 export async function saveGovernorate(_: ActionResult | null, form: FormData): Promise<ActionResult> {
   await requireAdmin();
@@ -102,7 +105,7 @@ export async function saveGovernorate(_: ActionResult | null, form: FormData): P
   return finish(error, "حُفظت المحافظة.");
 }
 
-const areaSchema = z.object({ id: optionalId, governorate_id: z.coerce.number().int().positive(), name_ar: name, is_active: checkbox });
+const areaSchema = z.object({ id: optionalId, governorate_id: z.coerce.number().int().positive(), name_ar: name, name_en: english, is_active: checkbox });
 
 export async function saveArea(_: ActionResult | null, form: FormData): Promise<ActionResult> {
   await requireAdmin();
@@ -124,6 +127,9 @@ export async function deleteArea(id: number): Promise<ActionResult> {
 
 const settingsSchema = z.object({
   announcement: z.string().trim().max(200, "الشريط أطول من 200 حرف"),
+  announcement_en: z.string().trim().max(200, "الشريط أطول من 200 حرف"),
+  hero_title_en: z.string().trim().max(100, "العنوان أطول من 100 حرف"),
+  hero_subtitle_en: z.string().trim().max(200, "النص أطول من 200 حرف"),
   hero_title: z.string().trim().min(2, "اكتب عنوان الصفحة الرئيسية").max(100, "العنوان أطول من 100 حرف"),
   hero_subtitle: z.string().trim().max(200, "النص أطول من 200 حرف"),
 });
@@ -136,7 +142,7 @@ export async function saveSettings(_: ActionResult | null, form: FormData): Prom
   return finish((await supabase.from("site_settings").update(parsed.data).eq("id", true)).error, "حُفظت النصوص.");
 }
 
-const days = (min: number, max: number) => z.coerce.number({ error: "اكتب رقماً صحيحاً" }).int("اكتب رقماً صحيحاً").min(min, `أقل قيمة ${min}`).max(max, `أعلى قيمة ${max}`);
+const days = (min: number, max: number) => z.coerce.number({ error: "اكتب رقماً صحيحاً" }).int("اكتب رقماً صحيحاً").min(min, "الرقم أصغر من الحد المسموح").max(max, "الرقم أكبر من الحد المسموح");
 const limitsSchema = z.object({ listing_days: days(2, 365), renew_days: days(2, 365), notice_days: days(1, 30), user_storage_mb: days(5, 500) })
   .refine((v) => v.notice_days < Math.min(v.listing_days, v.renew_days), "مدة التنبيه يجب أن تكون أقصر من مدة الإعلان ومدة التجديد");
 
@@ -149,6 +155,7 @@ export async function saveLimits(_: ActionResult | null, form: FormData): Promis
 }
 
 export async function sendNotice(_: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const t = await getT();
   await requireAdmin();
   const body = z.string().trim().min(3).max(300).safeParse(form.get("body"));
   if (!body.success) return { ok: false, error: "اكتب نصاً من 3 إلى 300 حرف" };
@@ -161,11 +168,12 @@ export async function sendNotice(_: ActionResult | null, form: FormData): Promis
     user = data.id;
   }
   const { data: count, error } = await supabase.rpc("admin_send_notice", { p_body: body.data, p_user: user });
-  return finish(error, user ? "أُرسل الإشعار." : `أُرسل الإشعار إلى ${count} مستخدم.`);
+  return finish(error, user ? "أُرسل الإشعار." : t("أُرسل الإشعار إلى {0} مستخدم.", count ?? 0));
 }
 
 /** Deletes photos no listing or profile uses, a few hundred at a time. */
 export async function cleanUnusedFiles(): Promise<ActionResult> {
+  const t = await getT();
   await requireAdmin();
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("admin_unused_files", {});
@@ -178,13 +186,17 @@ export async function cleanUnusedFiles(): Promise<ActionResult> {
     if (result.error) return { ok: false, error: describeError(result.error) };
     removed += result.data.length;
   }
-  return finish(null, removed ? `حُذفت الملفات غير المستخدمة، وعددها ${removed}.` : "لا توجد ملفات غير مستخدمة.");
+  return finish(null, removed ? t("حُذفت الملفات غير المستخدمة، وعددها {0}.", removed) : "لا توجد ملفات غير مستخدمة.");
 }
 
+const pageBody = z.string().trim().max(20_000, "المحتوى أطول من 20000 حرف");
+const unixLines = (text: string) => text.replace(/\r\n/g, "\n");
 const pageSchema = z.object({
   slug: z.string(),
   title: z.string().trim().min(2, "اكتب عنوان الصفحة").max(100, "العنوان أطول من 100 حرف"),
-  body: z.string().trim().min(1, "اكتب محتوى الصفحة").max(20_000, "المحتوى أطول من 20000 حرف").transform((text) => text.replace(/\r\n/g, "\n")),
+  title_en: z.string().trim().max(100, "العنوان أطول من 100 حرف"),
+  body: pageBody.min(1, "اكتب محتوى الصفحة").transform(unixLines),
+  body_en: pageBody.transform(unixLines),
 });
 
 export async function savePage(_: ActionResult | null, form: FormData): Promise<ActionResult> {
@@ -208,4 +220,44 @@ export async function deleteBannedTerm(id: number): Promise<ActionResult> {
   await requireAdmin();
   const supabase = await createClient();
   return finish((await supabase.from("banned_terms").delete().eq("id", id)).error);
+}
+
+// Demonstration listings live in a table of their own, so nothing below can reach a real one.
+
+/** Shows or hides one demonstration listing, a category of them, or all. */
+export async function setDemosVisible(scope: { id?: number; category?: number }, visible: boolean): Promise<ActionResult> {
+  await requireAdmin();
+  const supabase = await createClient();
+  let query = supabase.from("demo_listings").update({ is_visible: visible }).neq("is_visible", visible);
+  if (scope.id) query = query.eq("id", scope.id);
+  if (scope.category) query = query.eq("category_id", scope.category);
+  return finish((await query).error, visible ? "ظهرت الإعلانات التجريبية." : "أُخفيت الإعلانات التجريبية.");
+}
+
+export async function deleteDemos(id: number | null): Promise<ActionResult> {
+  await requireAdmin();
+  const supabase = await createClient();
+  const query = supabase.from("demo_listings").delete();
+  return finish((await (id ? query.eq("id", id) : query.eq("is_demo", true))).error, "حُذفت الإعلانات التجريبية.");
+}
+
+const demoTitle = z.string().trim().min(2, "اكتب العنوان باللغتين").max(80, "العنوان أطول من 80 حرفاً");
+const demoText = z.string().trim().min(10, "اكتب الوصف باللغتين، من 10 أحرف على الأقل").max(2000, "الوصف أطول من 2000 حرف");
+const demoSchema = z.object({
+  id: z.coerce.number().int().positive(),
+  title_ar: demoTitle, title_en: demoTitle, description_ar: demoText, description_en: demoText,
+  price: z.coerce.number({ error: "أدخل سعراً صحيحاً بالدينار الكويتي" }).min(0, "أدخل سعراً صحيحاً بالدينار الكويتي").max(5_000_000, "أدخل سعراً صحيحاً بالدينار الكويتي"),
+  condition: z.enum(["", ...CONDITION_KEYS]).transform((value) => value || null),
+  category_id: z.coerce.number().int().positive(),
+  area_id: z.coerce.number().int().positive(),
+  is_visible: checkbox,
+});
+
+export async function saveDemo(_: ActionResult | null, form: FormData): Promise<ActionResult> {
+  await requireAdmin();
+  const parsed = demoSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
+  const { id, ...values } = parsed.data;
+  const supabase = await createClient();
+  return finish((await supabase.from("demo_listings").update({ ...values, updated_at: new Date().toISOString() }).eq("id", id)).error, "حُفظ الإعلان التجريبي.");
 }

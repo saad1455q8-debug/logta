@@ -9,6 +9,7 @@ export type ReportStatus = Database["public"]["Enums"]["report_status"];
 export type Category = Tables["categories"]["Row"];
 export type Governorate = Tables["governorates"]["Row"];
 export type Area = Tables["areas"]["Row"];
+export type Demo = Tables["demo_listings"]["Row"];
 export type Notification = Tables["notifications"]["Row"];
 export type Message = Tables["messages"]["Row"];
 

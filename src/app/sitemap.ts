@@ -15,9 +15,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getCategories(),
     supabase.from("listings").select("id, updated_at").eq("status", "active").eq("is_hidden", false).gt("expires_at", hour.toISOString()).order("created_at", { ascending: false }).limit(1000),
   ]);
+  // Every page in both languages, each pointing at the other.
+  const both = (path: string, lastModified?: string) => {
+    const languages = { ar: SITE_URL + (path || "/"), en: `${SITE_URL}/en${path}` };
+    return Object.values(languages).map((url) => ({ url, lastModified, alternates: { languages } }));
+  };
   return [
-    ...["", "/p/about", "/p/safety", "/p/terms", "/p/privacy"].map((path) => ({ url: SITE_URL + path })),
-    ...categories.map(({ slug }) => ({ url: `${SITE_URL}/category/${slug}` })),
-    ...unwrap(listings).map(({ id, updated_at }) => ({ url: `${SITE_URL}/listing/${id}`, lastModified: updated_at })),
+    ...["", "/p/about", "/p/safety", "/p/terms", "/p/privacy"].flatMap((path) => both(path)),
+    ...categories.flatMap(({ slug }) => both(`/category/${slug}`)),
+    ...unwrap(listings).flatMap(({ id, updated_at }) => both(`/listing/${id}`, updated_at)),
   ];
 }

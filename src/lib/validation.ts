@@ -22,7 +22,7 @@ export function safeNext(value: unknown, fallback = "/dashboard"): string {
   const path = url.pathname + url.search;
   if (url.origin !== base || path.startsWith("//") || new URL(path, base).origin !== base) return fallback;
   // Sending someone back to a sign-in page would only loop.
-  return /^\/(login|signup|auth|forgot-password)(\/|$)/.test(url.pathname) ? fallback : path;
+  return /^(\/en)?\/(login|signup|auth|forgot-password)(\/|$)/.test(url.pathname) ? fallback : path;
 }
 
 const id = z.coerce.number().int().positive();
@@ -51,7 +51,7 @@ export const listingSchema = z.object({
   governorateId: id,
   areaId: id,
   allowWhatsapp: z.boolean(),
-  images: z.array(z.string().max(120)).min(1, "أضف صورة واحدة على الأقل").max(MAX_IMAGES, `الحد الأقصى ${MAX_IMAGES} صور`),
+  images: z.array(z.string().max(120)).min(1, "أضف صورة واحدة على الأقل").max(MAX_IMAGES, "الحد الأقصى 8 صور"),
 });
 export type ListingInput = z.input<typeof listingSchema>;
 

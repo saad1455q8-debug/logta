@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { SlidersHorizontal } from "lucide-react";
+import { useRouter, useT } from "@/lib/i18n/client";
 import { CONDITIONS } from "@/lib/labels";
 import { parseFilters, searchHref, SORTS, type SearchFilters } from "@/lib/search";
 import type { Area, Category, Governorate } from "@/lib/types";
@@ -10,6 +10,7 @@ import type { Area, Category, Governorate } from "@/lib/types";
 type Props = { filters: SearchFilters; categories: Category[]; governorates: Governorate[]; areas: Area[] };
 
 export function Filters({ filters, categories, governorates, areas }: Props) {
+  const t = useT();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
@@ -27,54 +28,54 @@ export function Filters({ filters, categories, governorates, areas }: Props) {
 
   return (
     // The plain form also works before JavaScript loads.
-    <form action="/search" role="search" onSubmit={submit} className="space-y-4">
+    <form action={t.path("/search")} role="search" onSubmit={submit} className="space-y-4">
       <div className="flex gap-2 lg:block">
-        <label className="flex-1"><span className={`${label} max-lg:sr-only`}>كلمة البحث</span>
-          <input name="q" type="search" defaultValue={filters.q} placeholder="ماذا تبحث عنه؟" className="input" />
+        <label className="flex-1"><span className={`${label} max-lg:sr-only`}>{t("كلمة البحث")}</span>
+          <input name="q" type="search" defaultValue={filters.q} placeholder={t("ماذا تبحث عنه؟")} className="input" />
         </label>
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="filters" className="btn btn-outline lg:hidden">
-          <SlidersHorizontal className="size-4.5" aria-hidden="true" />الفلاتر{active > 0 && ` (${active})`}
+          <SlidersHorizontal className="size-4.5" aria-hidden="true" />{t("الفلاتر")}{active > 0 && ` (${active})`}
         </button>
       </div>
       <div id="filters" className={`grid gap-4 sm:grid-cols-2 lg:grid-cols-1 ${open ? "" : "max-lg:hidden"}`}>
-        <label><span className={label}>القسم</span>
+        <label><span className={label}>{t("القسم")}</span>
           <select name="category" defaultValue={filters.category} className="input">
-            <option value="">كل الأقسام</option>
-            {categories.map((c) => <option key={c.id} value={c.slug}>{c.name_ar}</option>)}
+            <option value="">{t("كل الأقسام")}</option>
+            {categories.map((c) => <option key={c.id} value={c.slug}>{t.label(c)}</option>)}
           </select>
         </label>
-        <label><span className={label}>المحافظة</span>
+        <label><span className={label}>{t("المحافظة")}</span>
           <select name="governorate" defaultValue={filters.governorate ?? ""} onChange={(e) => setGovernorate(Number(e.target.value) || null)} className="input">
-            <option value="">كل المحافظات</option>
-            {governorates.map((g) => <option key={g.id} value={g.id}>{g.name_ar}</option>)}
+            <option value="">{t("كل المحافظات")}</option>
+            {governorates.map((g) => <option key={g.id} value={g.id}>{t.label(g)}</option>)}
           </select>
         </label>
-        <label><span className={label}>المنطقة</span>
+        <label><span className={label}>{t("المنطقة")}</span>
           <select key={governorate} name="area" defaultValue={governorate === filters.governorate ? (filters.area ?? "") : ""} disabled={!governorate} className="input disabled:opacity-60">
-            <option value="">{governorate ? "كل المناطق" : "اختر المحافظة أولاً"}</option>
-            {areas.filter((a) => a.governorate_id === governorate).map((a) => <option key={a.id} value={a.id}>{a.name_ar}</option>)}
+            <option value="">{governorate ? t("كل المناطق") : t("اختر المحافظة أولاً")}</option>
+            {areas.filter((a) => a.governorate_id === governorate).map((a) => <option key={a.id} value={a.id}>{t.label(a)}</option>)}
           </select>
         </label>
         <fieldset>
-          <legend className={label}>السعر (د.ك)</legend>
+          <legend className={label}>{t("السعر (د.ك)")}</legend>
           <div className="flex gap-2">
-            <input name="min" inputMode="decimal" aria-label="السعر من" placeholder="من" defaultValue={filters.min ?? ""} className="input" />
-            <input name="max" inputMode="decimal" aria-label="السعر إلى" placeholder="إلى" defaultValue={filters.max ?? ""} className="input" />
+            <input name="min" inputMode="decimal" aria-label={t("السعر من")} placeholder={t("من")} defaultValue={filters.min ?? ""} className="input" />
+            <input name="max" inputMode="decimal" aria-label={t("السعر إلى")} placeholder={t("إلى")} defaultValue={filters.max ?? ""} className="input" />
           </div>
         </fieldset>
-        <label><span className={label}>الحالة</span>
+        <label><span className={label}>{t("الحالة")}</span>
           <select name="condition" defaultValue={filters.condition ?? ""} className="input">
-            <option value="">كل الحالات</option>
-            {Object.entries(CONDITIONS).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
+            <option value="">{t("كل الحالات")}</option>
+            {Object.entries(CONDITIONS).map(([key, text]) => <option key={key} value={key}>{t(text)}</option>)}
           </select>
         </label>
-        <label><span className={label}>الترتيب</span>
+        <label><span className={label}>{t("الترتيب")}</span>
           <select name="sort" defaultValue={filters.sort} className="input">
-            {Object.entries(SORTS).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
+            {Object.entries(SORTS).map(([key, text]) => <option key={key} value={key}>{t(text)}</option>)}
           </select>
         </label>
       </div>
-      <button disabled={pending} className={`btn btn-primary w-full ${open ? "" : "max-lg:sr-only"}`}>{pending ? "جارٍ البحث…" : "عرض النتائج"}</button>
+      <button disabled={pending} className={`btn btn-primary w-full ${open ? "" : "max-lg:sr-only"}`}>{pending ? t("جارٍ البحث…") : t("عرض النتائج")}</button>
     </form>
   );
 }

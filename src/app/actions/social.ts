@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirectTo } from "@/lib/i18n/server";
 import { getViewer } from "@/lib/auth";
 import { describeError } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
@@ -30,7 +30,7 @@ export async function startConversation(listingId: string, _: ActionResult | nul
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("start_conversation", { p_listing: listingId, p_body: body.data });
   if (error) return { ok: false, error: describeError(error) };
-  redirect(`/dashboard/messages/${data}`);
+  return redirectTo(`/dashboard/messages/${data}`);
 }
 
 export async function setBlocked(userId: string, blocked: boolean): Promise<ActionResult> {

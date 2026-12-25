@@ -1,10 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { SendHorizontal } from "lucide-react";
+import { useRouter, useT } from "@/lib/i18n/client";
 import { describeError } from "@/lib/errors";
-import { formatDate, formatTime } from "@/lib/format";
 import { listenForMessages } from "@/lib/realtime";
 import { createClient } from "@/lib/supabase/client";
 import type { Message } from "@/lib/types";
@@ -27,6 +26,7 @@ const merge = (a: Message[], b: Message[]) => [...new Map([...a, ...b].map((m) =
 type Props = { conversationId: string; viewerId: string; initial: Message[]; unread: boolean; closedReason: string | null };
 
 export function Chat({ conversationId, viewerId, initial, unread, closedReason }: Props) {
+  const t = useT();
   const router = useRouter();
   const [messages, setMessages] = useState(initial);
   const [hasOlder, setHasOlder] = useState(initial.length === PAGE);
@@ -77,7 +77,7 @@ export function Chat({ conversationId, viewerId, initial, unread, closedReason }
   async function loadOlder() {
     const { data, error } = await createClient().from("messages").select().eq("conversation_id", conversationId)
       .lt("id", messages[0].id).order("id", { ascending: false }).limit(PAGE);
-    if (error) return setError("تعذر تحميل الرسائل الأقدم. حاول مرة أخرى.");
+    if (error) return setError(t("تعذر تحميل الرسائل الأقدم. حاول مرة أخرى."));
     setHasOlder(data.length === PAGE);
     setMessages((current) => merge(data, current));
   }
@@ -89,7 +89,7 @@ export function Chat({ conversationId, viewerId, initial, unread, closedReason }
     setSending(true);
     setError("");
     const { data, error } = await createClient().from("messages").insert({ conversation_id: conversationId, body: body.data }).select().single();
-    if (error) setError(error.code === "42501" ? "لا يمكن إرسال رسائل في هذه المحادثة." : describeError(error));
+    if (error) setError(error.code === "42501" ? t("لا يمكن إرسال رسائل في هذه المحادثة.") : describeError(error));
     else {
       setMessages((current) => merge(current, [data]));
       setText("");
@@ -99,20 +99,20 @@ export function Chat({ conversationId, viewerId, initial, unread, closedReason }
 
   return (
     <>
-      <ol ref={list} role="log" aria-label="الرسائل" className="flex-1 space-y-2 overflow-y-auto p-4">
-        {hasOlder && <li className="text-center"><button type="button" onClick={loadOlder} className="btn btn-outline btn-sm">رسائل أقدم</button></li>}
+      <ol ref={list} role="log" aria-label={t("الرسائل")} className="flex-1 space-y-2 overflow-y-auto p-4">
+        {hasOlder && <li className="text-center"><button type="button" onClick={loadOlder} className="btn btn-outline btn-sm">{t("رسائل أقدم")}</button></li>}
         {messages.map((message, index) => {
           const mine = message.sender_id === viewerId;
-          const day = formatDate(message.created_at);
-          const newDay = index === 0 || formatDate(messages[index - 1].created_at) !== day;
+          const day = t.date(message.created_at);
+          const newDay = index === 0 || t.date(messages[index - 1].created_at) !== day;
           return (
             <li key={message.id}>
               {newDay && <p suppressHydrationWarning className="py-2 text-center text-xs text-muted">{day}</p>}
               <div className={`flex ${mine ? "" : "justify-end"}`}>
-                <div className={`max-w-[80%] rounded-2xl px-4 py-2 ${mine ? "rounded-ss-sm bg-navy text-white" : "rounded-se-sm bg-sage-100"}`}>
-                  <span className="sr-only">{mine ? "أنت: " : "الطرف الآخر: "}</span>
+                <div className={`max-w-[80%] rounded-2xl px-4 py-2 ${mine ? "rounded-ss-sm bg-brand text-on-brand" : "rounded-se-sm bg-tint"}`}>
+                  <span className="sr-only">{mine ? t("أنت: ") : t("الطرف الآخر: ")}</span>
                   <p dir="auto" className="break-words whitespace-pre-wrap">{message.body}</p>
-                  <time suppressHydrationWarning dateTime={message.created_at} className="mt-0.5 block text-end text-[0.7rem] opacity-75">{formatTime(message.created_at)}</time>
+                  <time suppressHydrationWarning dateTime={message.created_at} className="mt-0.5 block text-end text-[0.7rem] opacity-75">{t.time(message.created_at)}</time>
                 </div>
               </div>
             </li>
@@ -120,13 +120,13 @@ export function Chat({ conversationId, viewerId, initial, unread, closedReason }
         })}
       </ol>
       <div className="border-t border-line p-3">
-        {!connected && !closedReason && <p role="status" className="mb-2 text-center text-sm text-muted">جارٍ الاتصال بالمحادثة…</p>}
-        {error && <p role="alert" className="mb-2 text-sm text-danger">{error}</p>}
+        {!connected && !closedReason && <p role="status" className="mb-2 text-center text-sm text-muted">{t("جارٍ الاتصال بالمحادثة…")}</p>}
+        {error && <p role="alert" className="mb-2 text-sm text-danger">{t(error)}</p>}
         {closedReason ? <p className="py-2 text-center text-sm text-muted">{closedReason}</p> : (
           <form onSubmit={send} className="flex items-end gap-2">
-            <textarea value={text} onChange={(e) => setText(e.target.value)} rows={1} maxLength={2000} aria-label="اكتب رسالتك" placeholder="اكتب رسالتك" className="input max-h-32 flex-1 resize-none [field-sizing:content]"
+            <textarea value={text} onChange={(e) => setText(e.target.value)} rows={1} maxLength={2000} aria-label={t("اكتب رسالتك")} placeholder={t("اكتب رسالتك")} className="input max-h-32 flex-1 resize-none [field-sizing:content]"
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} />
-            <button disabled={sending || !text.trim()} aria-label="إرسال" className="btn btn-primary px-3.5"><SendHorizontal className="size-5 -scale-x-100" /></button>
+            <button disabled={sending || !text.trim()} aria-label={t("إرسال")} className="btn btn-primary px-3.5"><SendHorizontal className="size-5 rtl:-scale-x-100" /></button>
           </form>
         )}
       </div>

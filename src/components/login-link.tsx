@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "@/lib/i18n/client";
+import { Link } from "@/components/link";
+import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
 type Props = { to: "/login" | "/signup"; className?: string; children: React.ReactNode };

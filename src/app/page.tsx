@@ -1,94 +1,108 @@
 import type { Metadata } from "next";
-import Image from "next/image";
-import Link from "next/link";
-import { ChevronLeft, Search } from "lucide-react";
+import { ChevronRight, Plus, Search, ShieldCheck } from "lucide-react";
+import { Suspense } from "react";
 import { CategoryTile } from "@/components/category-tile";
+import { Link } from "@/components/link";
 import { ListingGrid } from "@/components/listing-card";
-import { LogoMark } from "@/components/logo";
+import { DemoSection } from "@/components/search-results";
+import { GridSkeleton } from "@/components/skeletons";
 import { EmptyState } from "@/components/ui";
 import { getViewer } from "@/lib/auth";
-import { formatPrice, imageUrl } from "@/lib/format";
+import { getDemos } from "@/lib/demos";
+import { alternates, getT } from "@/lib/i18n/server";
 import { getCategories, getFavoriteIds, getLatest, getSettings } from "@/lib/queries";
 
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { alternates: await alternates("/") };
+}
+
+const ENOUGH = 12;
+const isToday = (iso: string) => Date.now() - Date.parse(iso) < 86_400_000;
 
 export default async function HomePage() {
-  const [viewer, settings, categories, featured, latest, favorites] = await Promise.all([
-    getViewer(), getSettings(), getCategories(), getLatest(4, { featured: true }), getLatest(12), getFavoriteIds(),
-  ]);
-  const spotlight = featured[0] ?? latest[0];
-
+  const t = await getT();
+  const [settings, categories] = await Promise.all([getSettings(), getCategories()]);
   return (
     <>
       <section className="bg-navy text-ivory">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 md:grid-cols-[1.15fr_1fr] md:py-20">
-          <div>
-            <h1 className="text-4xl leading-tight md:text-5xl lg:text-6xl">{settings.hero_title}</h1>
-            <p className="mt-4 max-w-lg text-lg text-ivory/80">{settings.hero_subtitle}</p>
-            <form action="/search" role="search" className="mt-8 flex max-w-xl gap-2 rounded-2xl bg-white p-2">
-              <label className="flex flex-1 items-center gap-2 ps-3 text-navy">
-                <Search className="size-5 shrink-0 text-muted" aria-hidden="true" />
-                <span className="sr-only">ابحث في الإعلانات</span>
-                <input name="q" type="search" placeholder="مثال: آيفون 15، طاولة أكل" className="min-h-11 w-full min-w-0 bg-transparent outline-none" />
+        <div className="mx-auto max-w-6xl px-4 py-8 md:py-12">
+          <div className="viewfinder mx-auto max-w-3xl px-5 py-7 text-center [--corner:26px] [--stroke:2px] sm:px-10 md:py-9">
+            <h1 className="text-[1.65rem] leading-tight sm:text-4xl md:text-[2.6rem]">{t.pick(settings.hero_title, settings.hero_title_en)}</h1>
+            <p className="mx-auto mt-3 max-w-xl text-ivory/80 md:text-lg">{t.pick(settings.hero_subtitle, settings.hero_subtitle_en)}</p>
+            <form action={t.path("/search")} role="search" className="mx-auto mt-6 flex max-w-xl gap-1.5 rounded-full bg-white p-1.5 text-navy shadow-lift focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-gold">
+              <label className="flex min-w-0 flex-1 items-center gap-2 ps-4">
+                <Search className="size-5 shrink-0 text-slate-500" aria-hidden="true" />
+                <span className="sr-only">{t("ابحث في الإعلانات")}</span>
+                <input name="q" type="search" placeholder={t("مثال: آيفون 15، طاولة أكل")} className="min-h-11 w-full min-w-0 bg-transparent placeholder:text-slate-500 focus-visible:outline-none" />
               </label>
-              <button className="btn btn-gold">بحث</button>
+              <button className="btn rounded-full bg-navy px-6 text-white hover:bg-navy/90">{t("بحث")}</button>
             </form>
-            <Link href="/sell" className="mt-5 inline-flex items-center gap-1 text-gold underline-offset-4 hover:underline">
-              عندك غرض ما تستخدمه؟ أضف إعلانك مجاناً<ChevronLeft className="size-4" aria-hidden="true" />
-            </Link>
+            <Link href="/sell" className="btn btn-gold mt-4 rounded-full px-7"><Plus className="size-5" aria-hidden="true" />{t("أضف إعلانك مجاناً")}</Link>
           </div>
-
-          {spotlight?.cover_path ? (
-            <Link href={`/listing/${spotlight.id}`} className="viewfinder block p-4 md:p-5">
-              <Image src={imageUrl(spotlight.cover_path)} alt={spotlight.title} width={640} height={480} loading="eager" fetchPriority="high" className="aspect-[4/3] w-full rounded-lg object-cover" />
-              <span className="mt-4 flex items-baseline justify-between gap-4">
-                <span className="truncate">{spotlight.title}</span>
-                <span className="shrink-0 text-lg font-semibold text-gold">{formatPrice(spotlight.price)}</span>
-              </span>
-            </Link>
-          ) : (
-            <div className="hidden place-items-center md:grid"><LogoMark className="size-56 text-ivory" /></div>
-          )}
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl px-4">
-        <section aria-labelledby="categories" className="pt-12">
-          <h2 id="categories" className="text-2xl">الأقسام</h2>
-          <ul className="mt-5 grid grid-cols-3 gap-3 lg:grid-cols-9">
-            {categories.map((category) => (
-              <li key={category.id}>
-                <CategoryTile category={category} />
-              </li>
-            ))}
+      <div className="mx-auto max-w-6xl space-y-12 px-4 pt-8 md:space-y-16 md:pt-12">
+        <section aria-labelledby="categories">
+          <h2 id="categories" className="text-xl md:text-2xl">{t("الأقسام")}</h2>
+          <ul className="mt-4 grid grid-cols-3 gap-2.5 sm:gap-3 md:grid-cols-5 lg:grid-cols-9">
+            {categories.map((category) => <li key={category.id}><CategoryTile category={category} /></li>)}
           </ul>
         </section>
-
-        {featured.length > 0 && (
-          <section aria-labelledby="featured" className="pt-14">
-            <h2 id="featured" className="mb-5 text-2xl">إعلانات مميزة</h2>
-            <ListingGrid listings={featured} favorites={favorites} signedIn={!!viewer} />
-          </section>
-        )}
-
-        <section aria-labelledby="latest" className="pt-14">
-          <div className="mb-5 flex items-center justify-between">
-            <h2 id="latest" className="text-2xl">آخر الإعلانات</h2>
-            {latest.length > 0 && <Link href="/search" className="link">عرض الكل</Link>}
+        <Suspense fallback={<GridSkeleton />}><Listings /></Suspense>
+        <section className="panel flex flex-wrap items-center gap-x-6 gap-y-5 px-6 py-7 md:px-9">
+          <span className="grid size-12 place-items-center rounded-full bg-gold-soft text-accent"><ShieldCheck className="size-6" aria-hidden="true" /></span>
+          <div className="min-w-60 flex-1">
+            <h2 className="text-lg md:text-xl">{t("قابِل البائع في مكان عام وافحص الغرض قبل الدفع")}</h2>
+            <p className="mt-1 text-muted">{t("لُقطة لا تستلم أي مبالغ ولا تطلب بياناتك البنكية.")}</p>
           </div>
-          {latest.length > 0
-            ? <ListingGrid listings={latest} favorites={favorites} signedIn={!!viewer} />
-            : <EmptyState title="كن أول من يعرض" text="لا توجد إعلانات بعد. صوّر غرضك وانشره خلال دقيقة." action={{ href: "/sell", label: "أضف إعلان" }} />}
-        </section>
-
-        <section className="mt-16 flex flex-wrap items-center justify-between gap-5 rounded-2xl bg-sage-100 px-6 py-8 md:px-10">
-          <div className="max-w-xl">
-            <h2 className="text-xl">قابِل البائع في مكان عام وافحص الغرض قبل الدفع</h2>
-            <p className="mt-2 text-sage-ink">لُقطة لا تستلم أي مبالغ ولا تطلب بياناتك البنكية.</p>
-          </div>
-          <Link href="/p/safety" className="btn btn-primary">نصائح الأمان</Link>
+          <Link href="/p/safety" className="btn btn-outline">{t("نصائح الأمان")}</Link>
         </section>
       </div>
     </>
+  );
+}
+
+async function Listings() {
+  const t = await getT();
+  const [viewer, featured, latest, favorites, demos] = await Promise.all([
+    getViewer(), getLatest(4, { featured: true }), getLatest(ENOUGH + 4), getFavoriteIds(), getDemos(),
+  ]);
+  const signedIn = !!viewer;
+  // Its own section only on days busy enough to leave something for the others.
+  const today = latest.filter((listing) => isToday(listing.created_at)).slice(0, 4);
+  const showToday = today.length === 4 && latest.length >= 8;
+  const rest = (showToday ? latest.filter((listing) => !today.includes(listing)) : latest).slice(0, ENOUGH);
+  return (
+    <>
+      {showToday && (
+        <section aria-labelledby="today">
+          <Heading id="today" title={t("لقطات اليوم")} />
+          <ListingGrid listings={today} favorites={favorites} signedIn={signedIn} />
+        </section>
+      )}
+      {featured.length > 0 && (
+        <section aria-labelledby="featured">
+          <Heading id="featured" title={t("إعلانات مميزة")} />
+          <ListingGrid listings={featured} favorites={favorites} signedIn={signedIn} />
+        </section>
+      )}
+      <section aria-labelledby="latest">
+        <Heading id="latest" title={t("آخر الإعلانات")} more={latest.length > 0 ? t("عرض الكل") : undefined} />
+        {rest.length > 0
+          ? <ListingGrid listings={rest} favorites={favorites} signedIn={signedIn} />
+          : <EmptyState title={t("كن أول من يعرض")} text={t("لا توجد إعلانات بعد. صوّر غرضك وانشره خلال دقيقة.")} action={{ href: "/sell", label: t("أضف إعلان") }} />}
+      </section>
+      {latest.length < ENOUGH && demos.length > 0 && <DemoSection demos={demos.slice(0, 12)} signedIn={signedIn} className="" />}
+    </>
+  );
+}
+
+function Heading({ id, title, more }: { id: string; title: string; more?: string }) {
+  return (
+    <div className="mb-4 flex items-center justify-between gap-4 md:mb-5">
+      <h2 id={id} className="text-xl md:text-2xl">{title}</h2>
+      {more && <Link href="/search" className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline">{more}<ChevronRight className="size-4 rtl:rotate-180" aria-hidden="true" /></Link>}
+    </div>
   );
 }

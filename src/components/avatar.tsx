@@ -6,7 +6,7 @@ export function Avatar({ name, path, size = 40 }: { name: string; path: string |
     return <Image src={avatarUrl(path)} alt="" width={size} height={size} className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />;
   }
   return (
-    <span aria-hidden="true" className="grid shrink-0 place-items-center rounded-full bg-sage-100 font-display font-semibold text-sage-ink" style={{ width: size, height: size, fontSize: size * 0.42 }}>
+    <span aria-hidden="true" className="grid shrink-0 place-items-center rounded-full bg-tint font-display font-semibold text-accent" style={{ width: size, height: size, fontSize: size * 0.42 }}>
       {[...name][0]?.toUpperCase()}
     </span>
   );

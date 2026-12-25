@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useT } from "@/lib/i18n/client";
 import { createClient } from "@/lib/supabase/client";
 import { UnreadBadge } from "./unread-badge";
 
@@ -40,5 +40,6 @@ export function BadgesProvider({ signedIn, initial, children }: { signedIn: bool
 }
 
 export function Badge({ of }: { of: keyof Counts }) {
-  return <UnreadBadge count={useBadges().counts[of]} label={of === "messages" ? "محادثات غير مقروءة" : "إشعارات غير مقروءة"} />;
+  const t = useT();
+  return <UnreadBadge count={useBadges().counts[of]} label={of === "messages" ? t("محادثات غير مقروءة") : t("إشعارات غير مقروءة")} />;
 }

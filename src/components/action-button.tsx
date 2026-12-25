@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
+import { useT } from "@/lib/i18n/client";
 import { GENERIC_ERROR } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import type { ActionResult } from "@/lib/types";
@@ -15,6 +16,7 @@ type Props = {
 };
 
 export function ActionButton({ action, children, className = "btn btn-outline btn-sm", confirm }: Props) {
+  const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
@@ -33,9 +35,9 @@ export function ActionButton({ action, children, className = "btn btn-outline bt
   return (
     <>
       <button type="button" disabled={pending} aria-busy={pending} className={className} onClick={() => (confirm ? dialog.current?.showModal() : run())}>{children}</button>
-      {error && !confirm && <span role="alert" className="text-sm text-danger">{error}</span>}
+      {error && !confirm && <span role="alert" className="text-sm text-danger">{t(error)}</span>}
       {confirm && (
-        <dialog ref={dialog} className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-2xl bg-white p-6 text-start text-navy">
+        <dialog ref={dialog} className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-3xl bg-surface p-6 shadow-lift text-start text-ink">
           <h2 className="text-xl">{confirm.title}</h2>
           <p className="mt-2 text-muted">{confirm.text}</p>
           {confirm.reasonLabel && (
@@ -44,10 +46,10 @@ export function ActionButton({ action, children, className = "btn btn-outline bt
               <input value={reason} onChange={(event) => setReason(event.target.value)} maxLength={200} className="input mt-1.5 font-normal" />
             </label>
           )}
-          {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
+          {error && <p role="alert" className="mt-3 text-sm text-danger">{t(error)}</p>}
           <div className="mt-6 flex gap-3">
-            <button type="button" disabled={pending} onClick={run} className="btn btn-danger flex-1">{pending ? "جارٍ التنفيذ…" : confirm.button}</button>
-            <button type="button" onClick={() => dialog.current?.close()} className="btn btn-outline flex-1">تراجع</button>
+            <button type="button" disabled={pending} onClick={run} className="btn btn-danger flex-1">{pending ? t("جارٍ التنفيذ…") : confirm.button}</button>
+            <button type="button" onClick={() => dialog.current?.close()} className="btn btn-outline flex-1">{t("تراجع")}</button>
           </div>
         </dialog>
       )}

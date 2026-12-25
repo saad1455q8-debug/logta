@@ -27,14 +27,14 @@ isOneToOne: false
                   ]
                 },"areas": {
                   Row: {
-                    "governorate_id": number,"id": number,"is_active": boolean,"name_ar": string
+                    "governorate_id": number,"id": number,"is_active": boolean,"name_ar": string,"name_en": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "governorate_id": number,"id"?: number,"is_active"?: boolean,"name_ar": string
+                    "governorate_id": number,"id"?: number,"is_active"?: boolean,"name_ar": string,"name_en"?: string
                   }
                   Update: {
-                    "governorate_id"?: number,"id"?: number,"is_active"?: boolean,"name_ar"?: string
+                    "governorate_id"?: number,"id"?: number,"is_active"?: boolean,"name_ar"?: string,"name_en"?: string
                   }
                   Relationships: [
                     {
@@ -87,14 +87,14 @@ isOneToOne: false
                   ]
                 },"categories": {
                   Row: {
-                    "icon": string,"id": number,"is_active": boolean,"name_ar": string,"requires_condition": boolean,"slug": string,"sort_order": number
+                    "icon": string,"id": number,"is_active": boolean,"name_ar": string,"name_en": string,"requires_condition": boolean,"slug": string,"sort_order": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "icon"?: string,"id"?: number,"is_active"?: boolean,"name_ar": string,"requires_condition"?: boolean,"slug": string,"sort_order"?: number
+                    "icon"?: string,"id"?: number,"is_active"?: boolean,"name_ar": string,"name_en"?: string,"requires_condition"?: boolean,"slug": string,"sort_order"?: number
                   }
                   Update: {
-                    "icon"?: string,"id"?: number,"is_active"?: boolean,"name_ar"?: string,"requires_condition"?: boolean,"slug"?: string,"sort_order"?: number
+                    "icon"?: string,"id"?: number,"is_active"?: boolean,"name_ar"?: string,"name_en"?: string,"requires_condition"?: boolean,"slug"?: string,"sort_order"?: number
                   }
                   Relationships: [
                     
@@ -137,6 +137,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"demo_listings": {
+                  Row: {
+                    "area_id": number | null,"category_id": number,"condition": Database["public"]['Enums']["listing_condition"] | null,"description_ar": string,"description_en": string,"id": number,"is_demo": boolean,"is_visible": boolean,"key": string,"photos": number,"price": number,"sort_order": number,"specs": NonNullable<Json>,"title_ar": string,"title_en": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "area_id"?: number | null,"category_id": number,"condition"?: Database["public"]['Enums']["listing_condition"] | null,"description_ar": string,"description_en": string,"id"?: never,"is_demo"?: boolean,"is_visible"?: boolean,"key": string,"photos"?: number,"price": number,"sort_order"?: number,"specs"?: NonNullable<Json>,"title_ar": string,"title_en": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "area_id"?: number | null,"category_id"?: number,"condition"?: Database["public"]['Enums']["listing_condition"] | null,"description_ar"?: string,"description_en"?: string,"id"?: never,"is_demo"?: boolean,"is_visible"?: boolean,"key"?: string,"photos"?: number,"price"?: number,"sort_order"?: number,"specs"?: NonNullable<Json>,"title_ar"?: string,"title_en"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "demo_listings_area_id_fkey"
+      columns: ["area_id"]
+isOneToOne: false
+      referencedRelation: "areas"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "demo_listings_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"favorites": {
                   Row: {
                     "created_at": string,"listing_id": string,"user_id": string
@@ -171,14 +197,14 @@ isOneToOne: false
                   ]
                 },"governorates": {
                   Row: {
-                    "id": number,"is_active": boolean,"name_ar": string,"sort_order": number
+                    "id": number,"is_active": boolean,"name_ar": string,"name_en": string,"sort_order": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: number,"is_active"?: boolean,"name_ar": string,"sort_order"?: number
+                    "id"?: number,"is_active"?: boolean,"name_ar": string,"name_en"?: string,"sort_order"?: number
                   }
                   Update: {
-                    "id"?: number,"is_active"?: boolean,"name_ar"?: string,"sort_order"?: number
+                    "id"?: number,"is_active"?: boolean,"name_ar"?: string,"name_en"?: string,"sort_order"?: number
                   }
                   Relationships: [
                     
@@ -457,28 +483,28 @@ isOneToOne: false
                   ]
                 },"site_pages": {
                   Row: {
-                    "body": string,"slug": string,"title": string,"updated_at": string
+                    "body": string,"body_en": string,"slug": string,"title": string,"title_en": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "body": string,"slug": string,"title": string,"updated_at"?: string
+                    "body": string,"body_en"?: string,"slug": string,"title": string,"title_en"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "body"?: string,"slug"?: string,"title"?: string,"updated_at"?: string
+                    "body"?: string,"body_en"?: string,"slug"?: string,"title"?: string,"title_en"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
                   ]
                 },"site_settings": {
                   Row: {
-                    "announcement": string,"hero_subtitle": string,"hero_title": string,"id": boolean,"listing_days": number,"notice_days": number,"renew_days": number,"user_storage_mb": number
+                    "announcement": string,"announcement_en": string,"hero_subtitle": string,"hero_subtitle_en": string,"hero_title": string,"hero_title_en": string,"id": boolean,"listing_days": number,"notice_days": number,"renew_days": number,"user_storage_mb": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "announcement"?: string,"hero_subtitle": string,"hero_title": string,"id"?: boolean,"listing_days"?: number,"notice_days"?: number,"renew_days"?: number,"user_storage_mb"?: number
+                    "announcement"?: string,"announcement_en"?: string,"hero_subtitle": string,"hero_subtitle_en"?: string,"hero_title": string,"hero_title_en"?: string,"id"?: boolean,"listing_days"?: number,"notice_days"?: number,"renew_days"?: number,"user_storage_mb"?: number
                   }
                   Update: {
-                    "announcement"?: string,"hero_subtitle"?: string,"hero_title"?: string,"id"?: boolean,"listing_days"?: number,"notice_days"?: number,"renew_days"?: number,"user_storage_mb"?: number
+                    "announcement"?: string,"announcement_en"?: string,"hero_subtitle"?: string,"hero_subtitle_en"?: string,"hero_title"?: string,"hero_title_en"?: string,"id"?: boolean,"listing_days"?: number,"notice_days"?: number,"renew_days"?: number,"user_storage_mb"?: number
                   }
                   Relationships: [
                     
@@ -508,7 +534,7 @@ isOneToOne: true
           Views: {
             "listing_cards": {
                   Row: {
-                    "area_id": number,"area_name": string,"category_id": number,"category_name": string,"category_slug": string,"condition": Database["public"]['Enums']["listing_condition"] | null,"cover_path": string | null,"created_at": string,"expires_at": string,"featured_until": string | null,"governorate_id": number,"governorate_name": string,"id": string,"is_featured": boolean,"is_hidden": boolean,"is_negotiable": boolean,"last_renewed_at": string | null,"price": number,"removal_reason": string | null,"renewed_count": number,"search_text": string | null,"seller_id": string,"state": string | null,"status": Database["public"]['Enums']["listing_status"],"title": string,"views_count": number
+                    "area_id": number,"area_name": string,"area_name_en": string,"category_id": number,"category_name": string,"category_name_en": string,"category_slug": string,"condition": Database["public"]['Enums']["listing_condition"] | null,"cover_path": string | null,"created_at": string,"expires_at": string,"featured_until": string | null,"governorate_id": number,"governorate_name": string,"governorate_name_en": string,"id": string,"is_featured": boolean,"is_hidden": boolean,"is_negotiable": boolean,"last_renewed_at": string | null,"price": number,"removal_reason": string | null,"renewed_count": number,"search_text": string | null,"seller_id": string,"state": string | null,"status": Database["public"]['Enums']["listing_status"],"title": string,"views_count": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -560,6 +586,9 @@ isOneToOne: false
                            },
 "admin_stats":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_trends":
+{ Args: { "p_days"?: number }; Returns: Json
                            },
 "admin_unused_files":
 { Args: { "p_limit"?: number }; Returns: {
@@ -616,8 +645,10 @@ isOneToOne: false
 { Args: { "p_area"?: number,"p_category"?: number,"p_condition"?: Database["public"]['Enums']["listing_condition"],"p_governorate"?: number,"p_max"?: number,"p_min"?: number,"p_query"?: string }; Returns: {
               "area_id": number,
 "area_name": string,
+"area_name_en": string,
 "category_id": number,
 "category_name": string,
+"category_name_en": string,
 "category_slug": string,
 "condition": Database["public"]['Enums']["listing_condition"] | null,
 "cover_path": string | null,
@@ -626,6 +657,7 @@ isOneToOne: false
 "featured_until": string | null,
 "governorate_id": number,
 "governorate_name": string,
+"governorate_name_en": string,
 "id": string,
 "is_featured": boolean,
 "is_hidden": boolean,

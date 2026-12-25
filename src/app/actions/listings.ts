@@ -2,9 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
+import { getT } from "@/lib/i18n/server";
 import { getViewer } from "@/lib/auth";
 import { describeError } from "@/lib/errors";
-import { formatDate, thumbPath } from "@/lib/format";
+import { thumbPath } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 import { firstIssue, listingSchema, phone, type ListingInput } from "@/lib/validation";
@@ -85,11 +86,12 @@ export async function setListingStatus(id: string, status: "active" | "paused" |
 }
 
 export async function renewListing(id: string): Promise<ActionResult> {
+  const t = await getT();
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("renew_listing", { p_listing: id });
   if (error) return { ok: false, error: describeError(error) };
   revalidatePath("/", "layout");
-  return { ok: true, message: `تم تجديد إعلانك حتى ${formatDate(data)}.` };
+  return { ok: true, message: t("تم تجديد إعلانك حتى {0}.", t.date(data)) };
 }
 
 export async function deleteListing(id: string): Promise<ActionResult> {

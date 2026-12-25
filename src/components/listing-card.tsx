@@ -1,46 +1,72 @@
 import Image from "next/image";
-import Link from "next/link";
-import { ImageOff, MapPin } from "lucide-react";
-import { formatAge, formatPrice, thumbUrl } from "@/lib/format";
+import { ImageOff, MapPin, Star } from "lucide-react";
+import { Link } from "@/components/link";
+import type { DemoListing } from "@/lib/demos";
+import { thumbUrl } from "@/lib/format";
+import { getT } from "@/lib/i18n/server";
 import { CONDITIONS } from "@/lib/labels";
-import type { ListingCard as Listing } from "@/lib/types";
+import type { Condition, ListingCard as Listing } from "@/lib/types";
 import { FavoriteButton } from "./favorite-button";
 
 export function Cover({ path, alt, className = "" }: { path: string | null; alt: string; className?: string }) {
-  if (!path) return <span className={`grid place-items-center bg-sage-100 text-sage ${className}`}><ImageOff className="size-7" aria-hidden="true" /></span>;
-  return <Image src={thumbUrl(path)} alt={alt} width={480} height={360} className={`bg-sage-100 object-cover ${className}`} />;
+  if (!path) return <span className={`grid place-items-center bg-tint text-accent ${className}`}><ImageOff className="size-7" aria-hidden="true" /></span>;
+  return <Image src={path.startsWith("/") ? path : thumbUrl(path)} alt={alt} width={480} height={360} className={`bg-tint object-cover ${className}`} />;
 }
 
-export function ListingCard({ listing, favorite, signedIn }: { listing: Listing; favorite: boolean; signedIn: boolean }) {
+type Shell = { href: string; cover: string | null; title: string; price: number; condition: Condition | null; place: string; end: string; mark?: React.ReactNode; action?: React.ReactNode };
+
+/** One shape for every card, whatever the photo's proportions or the title's length. */
+async function Card({ href, cover, title, price, condition, place, end, mark, action }: Shell) {
+  const t = await getT();
   return (
-    <article className="group relative">
-      <div className="relative overflow-hidden rounded-2xl">
-        <Cover path={listing.cover_path} alt="" className="aspect-[4/3] w-full transition-transform duration-300 group-hover:scale-[1.03]" />
-        {listing.is_featured && <span className="badge absolute start-3 top-3 bg-gold text-navy">مميز</span>}
+    <article className="panel group relative flex h-full flex-col overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:shadow-lift">
+      <div className="relative overflow-hidden">
+        <Cover path={cover} alt="" className="aspect-[4/3] w-full transition-transform duration-500 group-hover:scale-[1.04]" />
+        {mark && <div className="absolute start-2.5 top-2.5">{mark}</div>}
       </div>
-      <div className="px-1 pt-3">
-        <p className="text-lg font-semibold">{formatPrice(listing.price)}</p>
-        <h3 className="mt-0.5 line-clamp-2 font-sans text-[0.95rem] font-medium">
-          <Link href={`/listing/${listing.id}`} className="after:absolute after:inset-0 after:rounded-2xl">{listing.title}</Link>
+      <div className="flex flex-1 flex-col p-3 sm:p-3.5">
+        <p className="font-display text-[1.05rem] font-semibold sm:text-lg">{t.price(price)}</p>
+        <h3 className="mt-1 line-clamp-2 min-h-[2lh] font-sans text-[0.93rem] leading-normal font-medium tracking-normal text-wrap">
+          <Link href={href} className="after:absolute after:inset-0 after:rounded-2xl"><bdi>{title}</bdi></Link>
         </h3>
-        <p className="mt-1.5 flex items-center gap-1 text-sm text-muted">
-          <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-          <span className="truncate">{listing.area_name}</span>
-          <span className="ms-auto shrink-0">{formatAge(listing.created_at)}</span>
+        <p className="mt-2 min-h-6 text-xs">{condition && <span className="badge bg-tint text-muted">{t(CONDITIONS[condition])}</span>}</p>
+        <p className="mt-auto flex items-center gap-1 pt-2 text-xs text-muted">
+          <MapPin className="size-3.5 shrink-0" aria-hidden="true" /><span className="truncate">{place}</span><span className="ms-auto shrink-0 ps-1">{end}</span>
         </p>
-        {listing.condition && <p className="mt-1 text-sm text-sage-ink">{CONDITIONS[listing.condition]}</p>}
       </div>
-      <div className="absolute end-3 top-3"><FavoriteButton listingId={listing.id} initial={favorite} signedIn={signedIn} /></div>
+      {action && <div className="absolute end-2.5 top-2.5">{action}</div>}
     </article>
   );
 }
 
-export function ListingGrid({ listings, favorites, signedIn }: { listings: Listing[]; favorites: Set<string>; signedIn: boolean }) {
+async function ListingCard({ listing, favorite, signedIn }: { listing: Listing; favorite: boolean; signedIn: boolean }) {
+  const t = await getT();
   return (
-    <ul className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6">
-      {listings.map((listing) => (
-        <li key={listing.id}><ListingCard listing={listing} favorite={favorites.has(listing.id)} signedIn={signedIn} /></li>
-      ))}
+    <Card href={`/listing/${listing.id}`} cover={listing.cover_path} title={listing.title} price={listing.price} condition={listing.condition}
+      place={t.pick(listing.area_name, listing.area_name_en)} end={t.age(listing.created_at)}
+      mark={listing.is_featured && <span className="badge bg-gold text-navy shadow-sm"><Star className="size-3 fill-current" aria-hidden="true" />{t("مميز")}</span>}
+      action={<FavoriteButton listingId={listing.id} initial={favorite} signedIn={signedIn} />} />
+  );
+}
+
+async function DemoCard({ demo }: { demo: DemoListing }) {
+  const t = await getT();
+  return (
+    <Card href={`/demo/${demo.key}`} cover={demo.photos ? `/demo/${demo.key}-1_t.webp` : null} title={t.pick(demo.title_ar, demo.title_en)} price={demo.price} condition={demo.condition}
+      place={demo.area ? t.label(demo.area) : ""} end="" mark={<DemoMark />} />
+  );
+}
+
+export async function DemoMark() {
+  return <span className="badge bg-navy/85 text-ivory shadow-sm ring-1 ring-white/20 backdrop-blur-sm">{(await getT())("إعلان تجريبي")}</span>;
+}
+
+/** Real listings first; the demonstration ones only ever follow them. */
+export function ListingGrid({ listings, demos = [], favorites, signedIn }: { listings: Listing[]; demos?: DemoListing[]; favorites: Set<string>; signedIn: boolean }) {
+  return (
+    <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+      {listings.map((listing) => <li key={listing.id}><ListingCard listing={listing} favorite={favorites.has(listing.id)} signedIn={signedIn} /></li>)}
+      {demos.map((demo) => <li key={demo.key}><DemoCard demo={demo} /></li>)}
     </ul>
   );
 }

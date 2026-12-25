@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { useT } from "@/lib/i18n/client";
+import { Link } from "@/components/link";
 import { useActionState } from "react";
 import { MessageCircle } from "lucide-react";
 import { startConversation } from "@/app/actions/social";
@@ -15,16 +16,17 @@ function WhatsAppIcon() {
 }
 
 export function ContactSeller({ listingId, signedIn, hasWhatsapp }: { listingId: string; signedIn: boolean; hasWhatsapp: boolean }) {
+  const t = useT();
   const [state, send, pending] = useActionState(startConversation.bind(null, listingId), null);
   // A plain link: a server route returns the number only after checking the session.
   const whatsapp = hasWhatsapp && (
-    <a href={`/listing/${listingId}/whatsapp`} target="_blank" rel="nofollow noopener" className="btn btn-outline w-full"><WhatsAppIcon />تواصل عبر واتساب</a>
+    <a href={t.path(`/listing/${listingId}/whatsapp`)} target="_blank" rel="nofollow noopener" className="btn w-full border border-[#1f8a4c] text-success hover:bg-success-soft"><WhatsAppIcon />{t("تواصل عبر واتساب")}</a>
   );
 
   if (!signedIn) {
     return (
       <div className="space-y-3">
-        <Link href={`/login?next=${encodeURIComponent(`/listing/${listingId}`)}`} className="btn btn-primary w-full"><MessageCircle className="size-5" aria-hidden="true" />سجّل الدخول لمراسلة البائع</Link>
+        <Link href={`/login?next=${encodeURIComponent(`/listing/${listingId}`)}`} className="btn btn-primary w-full"><MessageCircle className="size-5" aria-hidden="true" />{t("سجّل الدخول لمراسلة البائع")}</Link>
         {whatsapp}
       </div>
     );
@@ -32,11 +34,11 @@ export function ContactSeller({ listingId, signedIn, hasWhatsapp }: { listingId:
   return (
     <div className="space-y-3">
       <form action={send} className="space-y-3">
-        <label className="block"><span className="mb-1.5 block font-medium">رسالة للبائع</span>
-          <textarea name="body" required maxLength={2000} rows={2} defaultValue="السلام عليكم، هل الغرض متوفر؟" className="input" />
+        <label className="block"><span className="mb-1.5 block text-sm font-medium">{t("رسالة للبائع")}</span>
+          <textarea name="body" required maxLength={2000} rows={2} defaultValue={t("السلام عليكم، هل الغرض متوفر؟")} className="input" />
         </label>
         {state && !state.ok && <Notice tone="error">{state.error}</Notice>}
-        <button disabled={pending} className="btn btn-primary w-full"><MessageCircle className="size-5" aria-hidden="true" />{pending ? "جارٍ الإرسال…" : "إرسال الرسالة"}</button>
+        <button disabled={pending} className="btn btn-primary w-full"><MessageCircle className="size-5" aria-hidden="true" />{pending ? t("جارٍ الإرسال…") : t("إرسال الرسالة")}</button>
       </form>
       {whatsapp}
     </div>

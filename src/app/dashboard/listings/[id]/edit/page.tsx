@@ -1,16 +1,21 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { getT } from "@/lib/i18n/server";
 import { ListingForm } from "@/components/listing-form";
 import { PageTitle } from "@/components/ui";
 import { requireViewer } from "@/lib/auth";
 import { getCategories, getLocations, unwrap } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "تعديل الإعلان" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("تعديل الإعلان") };
+}
 
 export default async function EditListingPage({ params }: { params: Promise<{ id: string }> }) {
+  const t = await getT();
   const { id } = await params;
-  const viewer = await requireViewer(`/dashboard/listings/${id}/edit`);
+  const viewer = await requireViewer();
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const supabase = await createClient();
   const [listing, categories, locations, contact] = await Promise.all([
@@ -25,7 +30,7 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
   const options = categories.some((c) => c.id === row.category_id) ? categories : [...categories, row.category];
   return (
     <>
-      <PageTitle title="تعديل الإعلان" />
+      <PageTitle title={t("تعديل الإعلان")} />
       <ListingForm userId={viewer.id} categories={options} {...locations} whatsappPhone={unwrap(contact).whatsapp_phone?.slice(3) ?? ""}
         initial={{
           id: row.id, categoryId: row.category_id, title: row.title, description: row.description, price: String(row.price),

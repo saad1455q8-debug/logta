@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { useT } from "@/lib/i18n/client";
+import { Link } from "@/components/link";
 import { useEffect, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import type { AuthError } from "@supabase/supabase-js";
@@ -64,19 +65,23 @@ function useSubmit(run: (values: Record<string, string>, captchaToken: string | 
   return { error, pending, onSubmit, captcha: <Captcha key={attempt} onToken={setToken} /> };
 }
 
-const EmailField = () => (
-  <Field id="email" label="البريد الإلكتروني"><input id="email" name="email" type="text" inputMode="email" required autoComplete="email" autoCapitalize="none" spellCheck={false} dir="ltr" className="input text-end" /></Field>
-);
+const EmailField = () => {
+  const t = useT();
+  return (
+    <Field id="email" label={t("البريد الإلكتروني")}><input id="email" name="email" type="text" inputMode="email" required autoComplete="email" autoCapitalize="none" spellCheck={false} dir="ltr" className="input rtl:text-end" /></Field>
+  );
+};
 
-function PasswordField({ isNew, label = "كلمة المرور" }: { isNew?: boolean; label?: string }) {
+function PasswordField({ isNew, label }: { isNew?: boolean; label?: string }) {
+  const t = useT();
   const [shown, setShown] = useState(false);
   const Icon = shown ? EyeOff : Eye;
   return (
-    <Field id="password" label={label} hint={isNew ? "8 أحرف على الأقل، فيها حرف إنجليزي ورقم." : undefined}>
+    <Field id="password" label={label ?? t("كلمة المرور")} hint={isNew ? t("8 أحرف على الأقل، فيها حرف إنجليزي ورقم.") : undefined}>
       <div className="relative">
-        {/* The button sits at the visual left, so the text keeps clear of it on that side. */}
-        <input id="password" name="password" type={shown ? "text" : "password"} required autoComplete={isNew ? "new-password" : "current-password"} autoCapitalize="none" spellCheck={false} dir="ltr" className="input pl-12 text-end" />
-        <button type="button" onClick={() => setShown(!shown)} aria-pressed={shown} aria-label={shown ? "إخفاء ما كتبت" : "إظهار ما كتبت"} className="absolute inset-y-0 end-0 grid w-11 place-items-center rounded-xl text-muted hover:text-navy"><Icon className="size-5" /></button>
+        {/* In Arabic the button sits at the visual left, so the text keeps clear of it on that side. */}
+        <input id="password" name="password" type={shown ? "text" : "password"} required autoComplete={isNew ? "new-password" : "current-password"} autoCapitalize="none" spellCheck={false} dir="ltr" className="input pr-12 rtl:pr-3.5 rtl:pl-12 rtl:text-end" />
+        <button type="button" onClick={() => setShown(!shown)} aria-pressed={shown} aria-label={shown ? t("إخفاء ما كتبت") : t("إظهار ما كتبت")} className="absolute inset-y-0 end-0 grid w-11 place-items-center rounded-xl text-muted hover:text-ink"><Icon className="size-5" /></button>
       </div>
     </Field>
   );
@@ -86,6 +91,7 @@ const RESEND_SECONDS = 60;
 
 /** Sends an email again, at most once a minute. Counts down from the start because one was just sent. */
 function ResendButton({ label, send }: { label: string; send: (captchaToken: string | undefined) => Promise<AuthError | null> }) {
+  const t = useT();
   const [left, setLeft] = useState(RESEND_SECONDS);
   const [token, setToken] = useState("");
   const [pending, setPending] = useState(false);
@@ -102,7 +108,7 @@ function ResendButton({ label, send }: { label: string; send: (captchaToken: str
   async function press() {
     setPending(true);
     const error = await send(token || undefined).catch(() => ({ code: "", message: "" }) as AuthError);
-    setResult(error ? { ok: false, text: authMessage(error) } : { ok: true, text: "أرسلنا رسالة جديدة. استخدم أحدث رسالة وصلتك." });
+    setResult(error ? { ok: false, text: authMessage(error) } : { ok: true, text: t("أرسلنا رسالة جديدة. استخدم أحدث رسالة وصلتك.") });
     setPending(false);
     setToken("");
     if (!error) setLeft(RESEND_SECONDS);
@@ -112,7 +118,7 @@ function ResendButton({ label, send }: { label: string; send: (captchaToken: str
       {result && <Notice tone={result.ok ? "success" : "error"}>{result.text}</Notice>}
       {!waiting && <Captcha onToken={setToken} />}
       <button type="button" disabled={waiting || pending || (!!TURNSTILE_KEY && !token)} onClick={press} className="btn btn-outline w-full tabular-nums">
-        {pending ? "جارٍ الإرسال…" : waiting ? `${label} بعد ${left} ثانية` : label}
+        {pending ? t("جارٍ الإرسال…") : waiting ? t("{0} بعد {1} ثانية", label, left) : label}
       </button>
     </div>
   );
@@ -127,6 +133,7 @@ const resendConfirmation = (email: string, next: string) => async (captchaToken:
   (await createClient().auth.resend({ type: "signup", email, options: { emailRedirectTo: confirmUrl(next), captchaToken } })).error;
 
 function GoogleButton({ next }: { next: string }) {
+  const t = useT();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   async function start() {
@@ -146,15 +153,16 @@ function GoogleButton({ next }: { next: string }) {
           <path fill="#FBBC05" d="M10.5 28.6a14.5 14.5 0 0 1 0-9.2l-8-6.2a24 24 0 0 0 0 21.6l8-6.2z" />
           <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z" />
         </svg>
-        {pending ? "جارٍ التحويل إلى Google…" : "المتابعة بحساب Google"}
+        {pending ? t("جارٍ التحويل إلى Google…") : t("المتابعة بحساب Google")}
       </button>
       {error && <Notice tone="error">{error}</Notice>}
-      <p className="flex items-center gap-3 text-sm text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">أو بالبريد</p>
+      <p className="flex items-center gap-3 text-sm text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">{t("أو بالبريد")}</p>
     </div>
   );
 }
 
 export function LoginForm({ next, problem, google }: { next: string; problem?: string; google: boolean }) {
+  const t = useT();
   const [unconfirmed, setUnconfirmed] = useState("");
   const { error, pending, onSubmit, captcha } = useSubmit(async ({ email, password }, captchaToken) => {
     setUnconfirmed("");
@@ -168,25 +176,26 @@ export function LoginForm({ next, problem, google }: { next: string; problem?: s
   });
   return (
     <form onSubmit={onSubmit} className="space-y-5">
-      <h1 className="text-3xl">تسجيل الدخول</h1>
-      {problem === "link" && <Notice tone="error">انتهت صلاحية الرابط أو استُخدم من قبل. سجّل الدخول أو اطلب رابطاً جديداً.</Notice>}
-      {problem === "google" && <Notice tone="error">لم يكتمل الدخول بحساب Google. حاول مرة أخرى.</Notice>}
+      <h1 className="text-2xl md:text-[1.7rem]">{t("تسجيل الدخول")}</h1>
+      {problem === "link" && <Notice tone="error">{t("انتهت صلاحية الرابط أو استُخدم من قبل. سجّل الدخول أو اطلب رابطاً جديداً.")}</Notice>}
+      {problem === "google" && <Notice tone="error">{t("لم يكتمل الدخول بحساب Google. حاول مرة أخرى.")}</Notice>}
       {google && <GoogleButton next={next} />}
       <EmailField />
       <PasswordField />
       {error && <Notice tone="error">{error}</Notice>}
-      {unconfirmed && <ResendButton key={unconfirmed} label="إعادة إرسال رسالة التأكيد" send={resendConfirmation(unconfirmed, next)} />}
+      {unconfirmed && <ResendButton key={unconfirmed} label={t("إعادة إرسال رسالة التأكيد")} send={resendConfirmation(unconfirmed, next)} />}
       {captcha}
-      <button disabled={pending} className="btn btn-primary w-full">{pending ? "جارٍ الدخول…" : "دخول"}</button>
+      <button disabled={pending} className="btn btn-primary w-full">{pending ? t("جارٍ الدخول…") : t("دخول")}</button>
       <div className="flex flex-wrap justify-between gap-2 text-sm">
-        <Link href="/forgot-password" className="link">نسيت كلمة المرور؟</Link>
-        <Link href={`/signup?next=${encodeURIComponent(next)}`} className="link">إنشاء حساب جديد</Link>
+        <Link href="/forgot-password" className="link">{t("نسيت كلمة المرور؟")}</Link>
+        <Link href={`/signup?next=${encodeURIComponent(next)}`} className="link">{t("إنشاء حساب جديد")}</Link>
       </div>
     </form>
   );
 }
 
 export function SignupForm({ next, google }: { next: string; google: boolean }) {
+  const t = useT();
   const [sentTo, setSentTo] = useState("");
   const { error, pending, onSubmit, captcha } = useSubmit(async ({ email, password }, captchaToken) => {
     const invalid = check(rules.password, password);
@@ -203,31 +212,32 @@ export function SignupForm({ next, google }: { next: string; google: boolean }) 
   if (sentTo) {
     return (
       <div className="space-y-4">
-        <h1 className="text-3xl">أكّد بريدك</h1>
-        <p>أرسلنا رابط التأكيد إلى <bdi className="font-medium">{sentTo}</bdi>. افتح الرسالة واضغط الزر لتفعيل حسابك.</p>
-        <Notice tone="info">لم تجد الرسالة؟ افتح مجلد <strong>الرسائل غير المرغوبة (Spam)</strong>، واضغط «ليست غير مرغوبة» لتصلك رسائلنا لاحقاً.</Notice>
-        <ResendButton label="إعادة إرسال الرسالة" send={resendConfirmation(sentTo, next)} />
-        <p className="text-sm text-muted">إذا كان لديك حساب بهذا البريد فلن تصلك رسالة تأكيد. <Link href={`/login?next=${encodeURIComponent(next)}`} className="link">سجّل الدخول</Link></p>
-        <button type="button" onClick={() => setSentTo("")} className="link text-sm">تغيير البريد</button>
+        <h1 className="text-2xl md:text-[1.7rem]">{t("أكّد بريدك")}</h1>
+        <p>{t("أرسلنا رابط التأكيد إلى")} <bdi className="font-medium">{sentTo}</bdi>{t(". افتح الرسالة واضغط الزر لتفعيل حسابك.")}</p>
+        <Notice tone="info">{t("لم تجد الرسالة؟ افتح مجلد")} <strong>{t("الرسائل غير المرغوبة (Spam)")}</strong>{t("، واضغط «ليست غير مرغوبة» لتصلك رسائلنا لاحقاً.")}</Notice>
+        <ResendButton label={t("إعادة إرسال الرسالة")} send={resendConfirmation(sentTo, next)} />
+        <p className="text-sm text-muted">{t("إذا كان لديك حساب بهذا البريد فلن تصلك رسالة تأكيد.")} <Link href={`/login?next=${encodeURIComponent(next)}`} className="link">{t("سجّل الدخول")}</Link></p>
+        <button type="button" onClick={() => setSentTo("")} className="link text-sm">{t("تغيير البريد")}</button>
       </div>
     );
   }
   return (
     <form onSubmit={onSubmit} className="space-y-5">
-      <h1 className="text-3xl">إنشاء حساب</h1>
+      <h1 className="text-2xl md:text-[1.7rem]">{t("إنشاء حساب")}</h1>
       {google && <GoogleButton next={next} />}
       <EmailField />
       <PasswordField isNew />
       {error && <Notice tone="error">{error}</Notice>}
       {captcha}
-      <button disabled={pending} className="btn btn-primary w-full">{pending ? "جارٍ إنشاء الحساب…" : "إنشاء الحساب"}</button>
-      <p className="text-sm text-muted">بإنشاء الحساب أنت توافق على <Link href="/p/terms" className="link">الشروط</Link> و<Link href="/p/privacy" className="link">سياسة الخصوصية</Link>.</p>
-      <p className="text-sm">لديك حساب؟ <Link href={`/login?next=${encodeURIComponent(next)}`} className="link">سجّل الدخول</Link></p>
+      <button disabled={pending} className="btn btn-primary w-full">{pending ? t("جارٍ إنشاء الحساب…") : t("إنشاء الحساب")}</button>
+      <p className="text-sm text-muted">{t("بإنشاء الحساب أنت توافق على")} <Link href="/p/terms" className="link">{t("الشروط")}</Link> {t("و")}<Link href="/p/privacy" className="link">{t("سياسة الخصوصية")}</Link>.</p>
+      <p className="text-sm">{t("لديك حساب؟")} <Link href={`/login?next=${encodeURIComponent(next)}`} className="link">{t("سجّل الدخول")}</Link></p>
     </form>
   );
 }
 
 export function ForgotPasswordForm() {
+  const t = useT();
   const [sentTo, setSentTo] = useState("");
   const request = async (email: string, captchaToken: string | undefined) =>
     (await createClient().auth.resetPasswordForEmail(email, { redirectTo: confirmUrl("/reset-password"), captchaToken })).error;
@@ -238,27 +248,28 @@ export function ForgotPasswordForm() {
   });
   return (
     <form onSubmit={onSubmit} className="space-y-5">
-      <h1 className="text-3xl">نسيت كلمة المرور؟</h1>
+      <h1 className="text-2xl md:text-[1.7rem]">{t("نسيت كلمة المرور؟")}</h1>
       {sentTo ? (
         <>
-          <Notice tone="success">إذا كان <bdi>{sentTo}</bdi> مسجلاً لدينا فستصلك رسالة فيها رابط تغيير كلمة المرور. راجع مجلد الرسائل غير المرغوبة أيضاً.</Notice>
-          <ResendButton label="إعادة إرسال الرابط" send={(captchaToken) => request(sentTo, captchaToken)} />
+          <Notice tone="success">{t("إذا كان")} <bdi>{sentTo}</bdi> {t("مسجلاً لدينا فستصلك رسالة فيها رابط تغيير كلمة المرور. راجع مجلد الرسائل غير المرغوبة أيضاً.")}</Notice>
+          <ResendButton label={t("إعادة إرسال الرابط")} send={(captchaToken) => request(sentTo, captchaToken)} />
         </>
       ) : (
         <>
-          <p className="text-muted">اكتب بريدك وسنرسل لك رابطاً لاختيار كلمة مرور جديدة.</p>
+          <p className="text-muted">{t("اكتب بريدك وسنرسل لك رابطاً لاختيار كلمة مرور جديدة.")}</p>
           <EmailField />
           {error && <Notice tone="error">{error}</Notice>}
           {captcha}
-          <button disabled={pending} className="btn btn-primary w-full">{pending ? "جارٍ الإرسال…" : "إرسال الرابط"}</button>
+          <button disabled={pending} className="btn btn-primary w-full">{pending ? t("جارٍ الإرسال…") : t("إرسال الرابط")}</button>
         </>
       )}
-      <Link href="/login" className="link inline-block text-sm">العودة لتسجيل الدخول</Link>
+      <Link href="/login" className="link inline-block text-sm">{t("العودة لتسجيل الدخول")}</Link>
     </form>
   );
 }
 
 export function NewPasswordForm() {
+  const t = useT();
   const { error, pending, onSubmit } = useSubmit(async ({ password }) => {
     const invalid = check(rules.password, password);
     if (invalid) return invalid;
@@ -271,10 +282,10 @@ export function NewPasswordForm() {
   });
   return (
     <form onSubmit={onSubmit} className="space-y-5">
-      <h1 className="text-3xl">كلمة مرور جديدة</h1>
-      <PasswordField isNew label="كلمة المرور الجديدة" />
+      <h1 className="text-2xl md:text-[1.7rem]">{t("كلمة مرور جديدة")}</h1>
+      <PasswordField isNew label={t("كلمة المرور الجديدة")} />
       {error && <Notice tone="error">{error}</Notice>}
-      <button disabled={pending} className="btn btn-primary w-full">{pending ? "جارٍ الحفظ…" : "حفظ كلمة المرور"}</button>
+      <button disabled={pending} className="btn btn-primary w-full">{pending ? t("جارٍ الحفظ…") : t("حفظ كلمة المرور")}</button>
     </form>
   );
 }

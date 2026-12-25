@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { COOKIE_OPTIONS, SUPABASE_KEY, SUPABASE_URL, TURNSTILE_KEY } from "@/lib/env";
+import { LOCALE_COOKIE, localePath, stripLocale } from "@/lib/i18n/core";
 
 function contentSecurityPolicy(nonce: string) {
   const dev = process.env.NODE_ENV === "development";
@@ -21,15 +22,40 @@ function contentSecurityPolicy(nonce: string) {
   ].join("; ");
 }
 
-/** Refreshes the Supabase session cookie and sets a per-request Content Security Policy. */
+/** Addresses without a language of their own. */
+const NEUTRAL = /^\/(api|auth)(\/|$)|\/whatsapp$/;
+
+/**
+ * Refreshes the Supabase session cookie, sets a per-request Content Security Policy, and works out the language:
+ * /en/... shows the same pages in English, and x-locale and x-path tell them which address was asked for.
+ */
 export async function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const path = stripLocale(pathname);
+  const english = path !== pathname;
+  const chosen = request.cookies.get(LOCALE_COOKIE)?.value;
+  // Someone who chose English and opens an address without a language gets the English page.
+  if (!english && chosen === "en" && request.method === "GET" && !NEUTRAL.test(pathname) && request.headers.get("accept")?.includes("text/html")) {
+    const url = request.nextUrl.clone();
+    url.pathname = localePath("en", pathname);
+    return NextResponse.redirect(url);
+  }
+
   const csp = contentSecurityPolicy(btoa(crypto.randomUUID()));
+  const query = new URLSearchParams(request.nextUrl.searchParams);
+  query.delete("_rsc");
 
   const respond = () => {
     const headers = new Headers(request.headers);
     headers.set("Content-Security-Policy", csp);
-    const response = NextResponse.next({ request: { headers } });
+    headers.set("x-locale", english ? "en" : "ar");
+    headers.set("x-path", path + (query.size ? `?${query}` : ""));
+    const url = request.nextUrl.clone();
+    url.pathname = path;
+    const response = english ? NextResponse.rewrite(url, { request: { headers } }) : NextResponse.next({ request: { headers } });
     response.headers.set("Content-Security-Policy", csp);
+    // Coming in through an English link counts as choosing English, until another choice is made.
+    if (english && !chosen) response.cookies.set(LOCALE_COOKIE, "en", { path: "/", sameSite: "lax", maxAge: 31_536_000, secure: COOKIE_OPTIONS.secure });
     return response;
   };
 
@@ -51,5 +77,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|categories/|favicon.ico|icon.svg|apple-icon.png|opengraph-image.png|robots.txt|sitemap.xml|manifest.webmanifest).*)"],
+  matcher: ["/((?!_next/static|_next/image|categories/|demo/[a-z0-9-]+(?:_t)?\\.webp|favicon.ico|icon.svg|apple-icon.png|opengraph-image.png|robots.txt|sitemap.xml|manifest.webmanifest).*)"],
 };

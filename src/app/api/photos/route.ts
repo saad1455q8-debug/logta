@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { getT } from "@/lib/i18n/server";
 import { getViewer } from "@/lib/auth";
 import { describeError } from "@/lib/errors";
 import { thumbPath } from "@/lib/format";
@@ -16,15 +17,16 @@ const NOT_AN_IMAGE = "الملف ليس صورة صالحة. استخدم صور
  * no location, no device details, and nothing hidden inside the file.
  */
 export async function POST(request: Request) {
+  const t = await getT();
   const viewer = await getViewer();
-  if (!viewer) return fail(401, "انتهت الجلسة. سجّل الدخول مرة أخرى.");
-  if (viewer.isBanned) return fail(403, "حسابك موقوف.");
-  if (Number(request.headers.get("content-length")) > MAX_BYTES + 10_000) return fail(413, "الصورة كبيرة جداً. اختر صورة أصغر.");
+  if (!viewer) return fail(401, t("انتهت الجلسة. سجّل الدخول مرة أخرى."));
+  if (viewer.isBanned) return fail(403, t("حسابك موقوف."));
+  if (Number(request.headers.get("content-length")) > MAX_BYTES + 10_000) return fail(413, t("الصورة كبيرة جداً. اختر صورة أصغر."));
   const form = await request.formData().catch(() => null);
   const file = form?.get("file");
   const bucket = form?.get("kind") === "avatar" ? "avatars" : "listing-images";
   if (!(file instanceof File)) return fail(400, NOT_AN_IMAGE);
-  if (file.size > MAX_BYTES) return fail(413, "الصورة كبيرة جداً. اختر صورة أصغر.");
+  if (file.size > MAX_BYTES) return fail(413, t("الصورة كبيرة جداً. اختر صورة أصغر."));
 
   // 501 tells the browser to store the photo itself, so posting keeps working if the image library cannot start.
   const sharp = await import("sharp").then((module) => module.default, (error) => {
@@ -68,7 +70,7 @@ export async function POST(request: Request) {
   ]);
   if (failed) {
     console.error("Could not store a photo", failed.message);
-    return fail(502, "تعذر حفظ الصورة. حاول مرة أخرى.");
+    return fail(502, t("تعذر حفظ الصورة. حاول مرة أخرى."));
   }
   return Response.json({ path });
 }

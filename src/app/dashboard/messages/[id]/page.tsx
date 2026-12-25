@@ -48,10 +48,10 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
         <Link href="/dashboard/messages" aria-label={t("كل المحادثات")} className="grid size-10 place-items-center rounded-lg hover:bg-tint"><ArrowLeft className="size-5 rtl:rotate-180" /></Link>
         <Link href={`/u/${other.username}`}><Avatar name={other.display_name} path={other.avatar_path} /></Link>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate font-sans text-base"><Link href={`/u/${other.username}`}>{other.display_name}</Link></h1>
+          <h1 className="truncate font-sans text-base"><Link href={`/u/${other.username}`}><bdi>{other.display_name}</bdi></Link></h1>
           {listing
             ? <Link href={`/listing/${listing.id}`} className="link block truncate text-sm"><bdi>{listing.title}</bdi>{t("،")} {t.price(listing.price)}</Link>
-            : <span className="block truncate text-sm text-muted">{conversation.listing_title} {t("(الإعلان غير متاح)")}</span>}
+            : <span className="block truncate text-sm text-muted"><bdi>{conversation.listing_title}</bdi> {t("(الإعلان غير متاح)")}</span>}
         </div>
         <div className="flex">
           <ReportButton target="user" id={other.id} signedIn compact />

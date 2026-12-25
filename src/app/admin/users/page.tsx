@@ -38,7 +38,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
           {users.map((user) => (
             <li key={user.id} className="flex flex-wrap items-center gap-4 p-4">
               <div className="min-w-0 flex-1 basis-72">
-                <p className="flex flex-wrap items-center gap-2"><Link href={`/u/${user.username}`} className="font-medium hover:underline">{user.display_name}</Link>
+                <p className="flex flex-wrap items-center gap-2"><Link href={`/u/${user.username}`} className="font-medium hover:underline"><bdi>{user.display_name}</bdi></Link>
                   {user.role === "admin" && <span className="badge bg-brand text-on-brand">{t("مدير")}</span>}{user.is_banned && <span className="badge bg-danger-soft text-danger">{t("محظور")}</span>}</p>
                 <p className="truncate text-sm text-muted"><bdi>@{user.username}</bdi> <span aria-hidden="true">·</span> <bdi>{user.email}</bdi></p>
                 <p className="text-sm text-muted">{t("انضم")} {t.date(user.created_at)} <span aria-hidden="true">·</span> {t("الإعلانات:")} {formatNumber(user.listings_count)} <span aria-hidden="true">·</span> {t("البلاغات ضده:")} {formatNumber(user.reports_count)}</p>

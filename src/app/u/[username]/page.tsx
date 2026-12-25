@@ -34,7 +34,7 @@ export default async function ProfilePage({ params }: Props) {
       <header className="flex flex-wrap items-center gap-5 border-b border-line pb-8">
         <Avatar name={profile.display_name} path={profile.avatar_path} size={88} />
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl md:text-3xl">{profile.display_name}</h1>
+          <h1 className="text-2xl md:text-3xl"><bdi>{profile.display_name}</bdi></h1>
           <p className="text-muted"><bdi>@{profile.username as string}</bdi> <span aria-hidden="true">·</span> {t("عضو منذ")} {t.date(profile.created_at)}</p>
           {profile.bio && <p className="mt-3 max-w-2xl break-words whitespace-pre-line">{profile.bio}</p>}
         </div>

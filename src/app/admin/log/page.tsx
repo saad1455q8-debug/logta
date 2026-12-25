@@ -33,8 +33,8 @@ export default async function AdminLogPage() {
             const subject = details.title ?? details.title_ar ?? details.name_ar ?? details.term ?? details.body ?? details.reason ?? "";
             return (
               <li key={entry.id} className="flex flex-wrap justify-between gap-x-6 gap-y-1 px-5 py-3">
-                <span><span className="font-medium">{t(ACTIONS[entry.action] ?? entry.action)} {t(TABLES[entry.target] ?? "")}</span>{subject && <span className="text-muted">: {subject}</span>}</span>
-                <span className="text-sm text-muted">{entry.admin?.display_name ?? t("حساب محذوف")} <span aria-hidden="true">·</span> {t.date(entry.created_at)} {t.time(entry.created_at)}</span>
+                <span><span className="font-medium">{t(ACTIONS[entry.action] ?? entry.action)} {t(TABLES[entry.target] ?? "")}</span>{subject && <span className="text-muted">: <bdi>{subject}</bdi></span>}</span>
+                <span className="text-sm text-muted"><bdi>{entry.admin?.display_name ?? t("حساب محذوف")}</bdi> <span aria-hidden="true">·</span> {t.date(entry.created_at)} {t.time(entry.created_at)}</span>
               </li>
             );
           })}

@@ -28,7 +28,7 @@ export default async function AdminContentPage() {
       <section className="panel p-5">
         <h2 className="mb-2 text-xl">{t("الصفحات")}</h2>
         {unwrap(pages).map((page) => (
-          <details key={page.slug} className="border-b border-line last:border-0"><summary className="flex min-h-12 items-center justify-between"><span>{page.title}</span><span className="link text-sm">{t("تعديل")}</span></summary><div className="pb-6"><PageForm page={page} /></div></details>
+          <details key={page.slug} className="border-b border-line last:border-0"><summary className="flex min-h-12 items-center justify-between"><span>{t.pick(page.title, page.title_en)}</span><span className="link text-sm">{t("تعديل")}</span></summary><div className="pb-6"><PageForm page={page} /></div></details>
         ))}
       </section>
       <section className="panel p-5">

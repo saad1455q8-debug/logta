@@ -51,12 +51,12 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
               <li key={report.id} className="panel p-5">
                 <p className="flex flex-wrap items-center gap-2"><span className="badge bg-danger-soft text-danger">{t(REPORT_REASONS[report.reason])}</span><span className="text-sm text-muted">{t.age(report.created_at)}</span></p>
                 <p className="mt-2 font-medium">
-                  {report.listing ? <Link href={`/listing/${report.listing.id}`} className="hover:underline">{t("إعلان:")} {report.subject}</Link> : report.subject.startsWith("@") ? <>{t("مستخدم:")} <bdi>{report.subject}</bdi></> : <>{t("إعلان محذوف:")} {report.subject}</>}
+                  {report.listing ? <Link href={`/listing/${report.listing.id}`} className="hover:underline">{t("إعلان:")} <bdi>{report.subject}</bdi></Link> : report.subject.startsWith("@") ? <>{t("مستخدم:")} <bdi>{report.subject}</bdi></> : <>{t("إعلان محذوف:")} <bdi>{report.subject}</bdi></>}
                 </p>
-                {report.details && <p className="mt-2 break-words whitespace-pre-line">{report.details}</p>}
+                {report.details && <p className="mt-2 break-words whitespace-pre-line" dir="auto">{report.details}</p>}
                 <p className="mt-2 text-sm text-muted">
-                  {t("المُبلَّغ عنه:")} {report.reported ? <Link href={`/admin/users?q=${report.reported.username}`} className="link">{report.reported.display_name}</Link> : t("حساب محذوف")}
-                  {" · "}{t("أرسله:")} {report.reporter ? <Link href={`/admin/users?q=${report.reporter.username}`} className="link">{report.reporter.display_name}</Link> : t("حساب محذوف")}
+                  {t("المُبلَّغ عنه:")} {report.reported ? <Link href={`/admin/users?q=${report.reported.username}`} className="link"><bdi>{report.reported.display_name}</bdi></Link> : t("حساب محذوف")}
+                  {" · "}{t("أرسله:")} {report.reporter ? <Link href={`/admin/users?q=${report.reporter.username}`} className="link"><bdi>{report.reporter.display_name}</bdi></Link> : t("حساب محذوف")}
                 </p>
                 {report.admin_note && <p className="mt-2 text-sm">{t("ملاحظة الإدارة:")} {report.admin_note}</p>}
                 {status === "open" && (

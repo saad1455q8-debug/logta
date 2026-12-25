@@ -36,7 +36,7 @@ export default async function DashboardPage() {
           <h1 className="truncate text-xl md:text-2xl">{t("أهلاً {0}", viewer.displayName)}</h1>
           <Link href={`/u/${viewer.username}`} className="text-sm text-ivory/75 hover:text-gold"><bdi>@{viewer.username}</bdi></Link>
         </div>
-        <Link href="/sell" className="btn btn-gold"><Plus className="size-4.5" aria-hidden="true" />{t("أضف إعلان")}</Link>
+        <Link href="/sell" className="btn btn-gold max-sm:w-full"><Plus className="size-4.5" aria-hidden="true" />{t("أضف إعلان")}</Link>
       </header>
       {/* New accounts start with a generated name, so a real name is never made public without asking. */}
       {viewer.needsName && (

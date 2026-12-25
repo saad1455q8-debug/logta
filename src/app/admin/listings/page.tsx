@@ -47,9 +47,9 @@ export default async function AdminListingsPage({ searchParams }: { searchParams
     <>
       <PageTitle title={t("الإعلانات")} />
       <form className="mb-5 flex flex-wrap gap-2">
-        <input name="q" type="search" defaultValue={q} aria-label={t("ابحث بالعنوان")} placeholder={t("ابحث بالعنوان")} className="input max-w-xs" />
-        <select name="status" defaultValue={status} aria-label={t("الحالة")} className="input w-auto">
-          <option value="">{t("كل الحالات")}</option>
+        <input name="q" type="search" defaultValue={q} aria-label={t("ابحث بالعنوان")} placeholder={t("ابحث بالعنوان")} className="input max-w-52 max-sm:max-w-none" />
+        <select name="status" defaultValue={status} aria-label={t("حالة الإعلان")} className="input w-auto">
+          <option value="">{t("كل الإعلانات")}</option>
           {Object.entries(FILTERS).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}
         </select>
         <select name="category" defaultValue={category?.slug ?? ""} aria-label={t("القسم")} className="input w-auto">
@@ -66,11 +66,11 @@ export default async function AdminListingsPage({ searchParams }: { searchParams
               <li key={listing.id} className="flex flex-wrap items-center gap-4 p-4">
                 <Cover path={listing.cover_path} alt="" className="size-16 shrink-0 rounded-lg" />
                 <div className="min-w-0 flex-1 basis-64">
-                  <Link href={`/listing/${listing.id}`} className="line-clamp-1 font-medium hover:underline">{listing.title}</Link>
+                  <Link href={`/listing/${listing.id}`} className="line-clamp-1 font-medium hover:underline"><bdi>{listing.title}</bdi></Link>
                   <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
                     <span>{t.price(listing.price)}</span><StatusBadge state={listing.state} />
                     {listing.is_hidden && <span className="badge bg-danger-soft text-danger">{t("مخفي: البائع محظور")}</span>}
-                    {seller && <Link href={`/admin/users?q=${seller.username}`} className="link">{seller.display_name}</Link>}
+                    {seller && <Link href={`/admin/users?q=${seller.username}`} className="link"><bdi>{seller.display_name}</bdi></Link>}
                     <span>{t.pick(listing.category_name, listing.category_name_en)}</span><span>{t.age(listing.created_at)}</span>
                     <span>{listing.state === "expired" ? t("انتهى") : t("ينتهي")} {t.date(listing.expires_at)}</span>
                     {listing.renewed_count > 0 && <span>{t("جُدد")} {formatNumber(listing.renewed_count)} {t("مرة")}</span>}

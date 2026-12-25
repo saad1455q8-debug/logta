@@ -265,11 +265,12 @@ test("admin manages categories, areas and content", async ({ page, browser }) =>
   const slug = `test-${tag()}`;
   const form = page.locator("section").filter({ hasText: "قسم جديد" });
   await page.goto("/admin/categories");
-  await form.getByLabel("الاسم").fill(`قسم ${slug}`);
+  await form.getByLabel("الاسم", { exact: true }).fill(`قسم ${slug}`);
+  await form.getByLabel("الاسم بالإنجليزية").fill(`Category ${slug}`);
   await form.getByLabel("الرابط بالإنجليزية").fill(slug);
   await form.getByRole("button", { name: "إضافة القسم" }).click();
   const visitor = await (await browser.newContext()).newPage();
-  const row = page.locator("li").filter({ hasText: `قسم ${slug}` });
+  const row = page.getByRole("main").locator("li").filter({ hasText: `قسم ${slug}` });
   await expect(row).toBeVisible();
   await visitor.goto(`/category/${slug}`);
   await expect(visitor.getByRole("heading", { level: 1 })).toHaveText(`قسم ${slug}`);

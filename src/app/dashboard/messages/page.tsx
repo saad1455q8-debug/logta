@@ -31,7 +31,7 @@ export default async function MessagesPage() {
                 <Avatar name={c.other_name} path={c.other_avatar} size={48} />
                 <span className="min-w-0 flex-1">
                   <span className="flex justify-between gap-3"><span className="truncate font-medium">{c.other_name}</span><span className="shrink-0 text-sm text-muted">{t.age(c.last_message_at)}</span></span>
-                  <span className="block truncate text-sm text-accent">{c.listing_title}</span>
+                  <span className="block truncate text-sm text-accent"><bdi>{c.listing_title}</bdi></span>
                   <span className={`block truncate text-sm ${c.unread ? "font-semibold" : "text-muted"}`}>{c.last_message}{c.unread && <span className="sr-only"> {t("(غير مقروءة)")}</span>}</span>
                 </span>
               </Link>

@@ -12,7 +12,7 @@ export type Photo = { key: string; preview: string; path?: string; prepared?: Pr
 
 export const existingPhoto = (path: string): Photo => ({ key: path, preview: thumbUrl(path), path });
 
-export function PhotoPicker({ photos, onChange, error }: { photos: Photo[]; onChange: (photos: Photo[]) => void; error?: string }) {
+export function PhotoPicker({ photos, onChange, error, disabled = false }: { photos: Photo[]; disabled?: boolean; onChange: (photos: Photo[]) => void; error?: string }) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
 
@@ -37,7 +37,7 @@ export function PhotoPicker({ photos, onChange, error }: { photos: Photo[]; onCh
 
   const tile = "relative aspect-square overflow-hidden rounded-xl";
   return (
-    <fieldset>
+    <fieldset disabled={disabled}>
       <legend className="mb-1.5 font-medium">الصور</legend>
       <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
         {photos.map((photo, index) => (

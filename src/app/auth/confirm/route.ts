@@ -12,8 +12,12 @@ export async function GET(request: NextRequest) {
   const code = params.get("code");
   // Google returns here without a code when the visitor cancels.
   if (!tokenHash && !code && params.get("error") === "access_denied" && !params.get("error_code")) redirect("/login?error=google");
+  // Set at sign-up, because the emailed link always points at the dashboard.
+  const remembered = request.cookies.get("logta_next")?.value;
   let ok = false;
   if (tokenHash) ok = !(await supabase.auth.verifyOtp({ token_hash: tokenHash, type: params.get("type") as EmailOtpType })).error;
   else if (code) ok = !(await supabase.auth.exchangeCodeForSession(code)).error;
-  redirect(ok ? safeNext(params.get("next")) : "/login?error=link");
+  if (!ok) redirect("/login?error=link");
+  const next = safeNext(params.get("next"));
+  redirect(remembered && next === "/dashboard" ? safeNext(remembered) : next);
 }

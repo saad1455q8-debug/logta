@@ -8,13 +8,15 @@ import { ContactSeller } from "@/components/contact-seller";
 import { FavoriteButton } from "@/components/favorite-button";
 import { Gallery } from "@/components/gallery";
 import { ListingGrid } from "@/components/listing-card";
+import { canRenew, ExpiryDates, RenewButton } from "@/components/listing-expiry";
 import { RecordView, ShareButton } from "@/components/listing-extras";
 import { ReportButton } from "@/components/report-button";
 import { Notice } from "@/components/ui";
 import { getViewer } from "@/lib/auth";
-import { formatAge, formatDate, formatNumber, formatPrice, imageUrl } from "@/lib/format";
-import { CONDITIONS, STATUSES } from "@/lib/labels";
-import { getFavoriteIds, getLatest, unwrap } from "@/lib/queries";
+import { SITE_URL } from "@/lib/env";
+import { formatAge, formatDate, formatNumber, formatPrice, imageUrl, listingState } from "@/lib/format";
+import { CONDITIONS, STATES } from "@/lib/labels";
+import { getFavoriteIds, getLatest, getSettings, unwrap } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/server";
 
 type Props = { params: Promise<{ id: string }> };
@@ -35,13 +37,14 @@ const getListing = cache(async (id: string) => {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const listing = await getListing((await params).id);
-  const description = listing.description.slice(0, 160);
+  const place = `${listing.area.name_ar}، ${listing.area.governorate.name_ar}`;
+  const description = `${formatPrice(listing.price)} في ${place}. ${listing.description.replace(/\s+/g, " ")}`.slice(0, 160);
   const images = listing.images[0] ? [imageUrl(listing.images[0].path)] : undefined;
   return {
     title: `${listing.title} - ${formatPrice(listing.price)}`,
     description,
     alternates: { canonical: `/listing/${listing.id}` },
-    openGraph: { title: listing.title, description, images },
+    openGraph: { title: `${listing.title} - ${formatPrice(listing.price)}`, description, images, url: `/listing/${listing.id}` },
   };
 }
 
@@ -49,12 +52,13 @@ export default async function ListingPage({ params }: Props) {
   const listing = await getListing((await params).id);
   const { seller, category, area } = listing;
   const supabase = await createClient();
-  const [viewer, favorites, similar, whatsapp] = await Promise.all([
-    getViewer(), getFavoriteIds(), getLatest(4, { category: category.id, exclude: listing.id }),
+  const [viewer, settings, favorites, similar, whatsapp] = await Promise.all([
+    getViewer(), getSettings(), getFavoriteIds(), getLatest(4, { category: category.id, exclude: listing.id }),
     supabase.rpc("listing_has_whatsapp", { p_listing: listing.id }),
   ]);
   const isOwner = viewer?.id === seller.id;
-  const isLive = listing.status === "active" && !listing.is_hidden;
+  const state = listingState(listing, settings.notice_days);
+  const isLive = (state === "active" || state === "expiring") && !listing.is_hidden;
   const facts = [
     ["القسم", category.name_ar],
     ...(listing.condition ? [["الحالة", CONDITIONS[listing.condition]]] : []),
@@ -73,8 +77,16 @@ export default async function ListingPage({ params }: Props) {
       </nav>
       {!isLive && (
         <div className="mb-5"><Notice tone="info">
-          هذا الإعلان غير ظاهر للآخرين. حالته: {STATUSES[listing.status]}.{listing.removal_reason && ` السبب: ${listing.removal_reason}`}
+          هذا الإعلان غير ظاهر للآخرين. حالته: {STATES[state]}.{listing.removal_reason && ` السبب: ${listing.removal_reason}`}
         </Notice></div>
+      )}
+
+      {isLive && <StructuredData listing={listing} />}
+      {isOwner && (
+        <div className="panel mb-6 flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+          <span><span className="font-medium">إعلانك</span><ExpiryDates listing={{ ...listing, state }} /></span>
+          {canRenew(state) && <RenewButton id={listing.id} className="btn btn-gold" />}
+        </div>
       )}
 
       <div className="grid gap-8 lg:grid-cols-[1.5fr_1fr] lg:gap-10">
@@ -131,6 +143,22 @@ export default async function ListingPage({ params }: Props) {
       )}
     </div>
   );
+}
+
+/** Lets search engines show the price and photo of a live listing. */
+function StructuredData({ listing }: { listing: Awaited<ReturnType<typeof getListing>> }) {
+  const data = {
+    "@context": "https://schema.org", "@type": "Product",
+    name: listing.title, description: listing.description, category: listing.category.name_ar,
+    image: listing.images.map((image) => imageUrl(image.path)),
+    offers: {
+      "@type": "Offer", price: listing.price, priceCurrency: "KWD", url: `${SITE_URL}/listing/${listing.id}`,
+      availability: "https://schema.org/InStock", priceValidUntil: listing.expires_at.slice(0, 10),
+      itemCondition: `https://schema.org/${listing.condition === "new" ? "NewCondition" : "UsedCondition"}`,
+    },
+  };
+  // "<" is escaped so that a description cannot close the script element.
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />;
 }
 
 function Description({ text }: { text: string }) {

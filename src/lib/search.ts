@@ -2,7 +2,7 @@ import { CONDITION_KEYS, toLatinDigits } from "./validation";
 import type { Condition } from "./types";
 
 export const PAGE_SIZE = 24;
-export const SORTS = { newest: "الأحدث", price_asc: "السعر: الأقل أولاً", price_desc: "السعر: الأعلى أولاً" } as const;
+export const SORTS = { best: "الأنسب", newest: "الأحدث", price_asc: "السعر: الأقل أولاً", price_desc: "السعر: الأعلى أولاً" } as const;
 export type Sort = keyof typeof SORTS;
 
 export type SearchFilters = {
@@ -47,7 +47,7 @@ export function parseFilters(params: RawParams): SearchFilters {
     min,
     max,
     condition: CONDITION_KEYS.includes(condition) ? condition : null,
-    sort: sort in SORTS ? (sort as Sort) : "newest",
+    sort: Object.hasOwn(SORTS, sort) ? (sort as Sort) : "best",
     page: Math.min(id("page") ?? 1, 500),
   };
 }
@@ -56,7 +56,7 @@ export function searchHref(filters: Partial<SearchFilters>) {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
     if (value === null || value === "" || value === undefined) continue;
-    if ((key === "sort" && value === "newest") || (key === "page" && value === 1)) continue;
+    if ((key === "sort" && value === "best") || (key === "page" && value === 1)) continue;
     query.set(key, String(value));
   }
   const text = query.toString();

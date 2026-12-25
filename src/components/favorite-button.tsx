@@ -1,23 +1,27 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Heart } from "lucide-react";
 import { setFavorite } from "@/app/actions/social";
+import { GENERIC_ERROR } from "@/lib/errors";
+import { showToast } from "@/lib/toast";
+import type { ActionResult } from "@/lib/types";
 
 export function FavoriteButton({ listingId, initial, signedIn, withLabel = false }: { listingId: string; initial: boolean; signedIn: boolean; withLabel?: boolean }) {
   const [saved, setSaved] = useState(initial);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
-  const pathname = usePathname();
 
   function toggle() {
-    if (!signedIn) return router.push(`/login?next=${encodeURIComponent(pathname)}`);
+    if (!signedIn) return router.push(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
     const next = !saved;
     setSaved(next);
     startTransition(async () => {
-      const result = await setFavorite(listingId, next);
-      if (!result.ok) setSaved(!next);
+      const result = await setFavorite(listingId, next).catch((): ActionResult => ({ ok: false, error: GENERIC_ERROR }));
+      if (result.ok) return showToast(next ? "أُضيف الإعلان إلى المفضلة." : "أُزيل الإعلان من المفضلة.");
+      setSaved(!next);
+      showToast(result.error, "error");
     });
   }
 

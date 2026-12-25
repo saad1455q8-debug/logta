@@ -1,22 +1,20 @@
 "use client";
 
 import { useActionState, useRef } from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { Flag } from "lucide-react";
 import { sendReport } from "@/app/actions/social";
 import { REPORT_REASONS } from "@/lib/labels";
+import { LoginLink } from "./login-link";
 import { Notice } from "./ui";
 
 export function ReportButton({ target, id, signedIn, compact = false }: { target: "listing" | "user"; id: string; signedIn: boolean; /** Icon only on phones. */ compact?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [state, send, pending] = useActionState(sendReport, null);
-  const pathname = usePathname();
   const text = target === "listing" ? "إبلاغ عن الإعلان" : "إبلاغ عن المستخدم";
   const className = "btn btn-sm text-muted hover:text-danger";
   const label = <><Flag className="size-4" aria-hidden="true" /><span className={compact ? "max-sm:sr-only" : ""}>{text}</span></>;
 
-  if (!signedIn) return <Link href={`/login?next=${encodeURIComponent(pathname)}`} className={className}>{label}</Link>;
+  if (!signedIn) return <LoginLink to="/login" className={className}>{label}</LoginLink>;
   return (
     <>
       <button type="button" onClick={() => dialog.current?.showModal()} className={className}>{label}</button>

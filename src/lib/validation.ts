@@ -10,11 +10,19 @@ export function parseKuwaitPhone(input: string): string | null {
   return /^[4569]\d{7}$/.test(local) ? `965${local}` : null;
 }
 
-/** Only same-site paths may be used after login, so a link cannot send users elsewhere. */
+/**
+ * Only same-site paths may be used after login, so a link cannot send users elsewhere.
+ * The check is made on the resolved path as well: "/.//evil.com" looks harmless but resolves to "//evil.com".
+ */
 export function safeNext(value: unknown, fallback = "/dashboard"): string {
-  if (typeof value !== "string" || !value.startsWith("/") || /[\\\u0000-\u001f]/.test(value)) return fallback;
-  const url = new URL(value, "http://internal");
-  return url.host === "internal" && !value.startsWith("//") ? url.pathname + url.search : fallback;
+  if (typeof value !== "string" || value.length > 2000 || !/^\/(?!\/)/.test(value) || /[\\\u0000-\u001f]/.test(value)) return fallback;
+  const base = "http://site.invalid";
+  if (!URL.canParse(value, base)) return fallback;
+  const url = new URL(value, base);
+  const path = url.pathname + url.search;
+  if (url.origin !== base || path.startsWith("//") || new URL(path, base).origin !== base) return fallback;
+  // Sending someone back to a sign-in page would only loop.
+  return /^\/(login|signup|auth|forgot-password)(\/|$)/.test(url.pathname) ? fallback : path;
 }
 
 const id = z.coerce.number().int().positive();

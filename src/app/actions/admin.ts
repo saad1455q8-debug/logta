@@ -136,6 +136,51 @@ export async function saveSettings(_: ActionResult | null, form: FormData): Prom
   return finish((await supabase.from("site_settings").update(parsed.data).eq("id", true)).error, "حُفظت النصوص.");
 }
 
+const days = (min: number, max: number) => z.coerce.number({ error: "اكتب رقماً صحيحاً" }).int("اكتب رقماً صحيحاً").min(min, `أقل قيمة ${min}`).max(max, `أعلى قيمة ${max}`);
+const limitsSchema = z.object({ listing_days: days(2, 365), renew_days: days(2, 365), notice_days: days(1, 30), user_storage_mb: days(5, 500) })
+  .refine((v) => v.notice_days < Math.min(v.listing_days, v.renew_days), "مدة التنبيه يجب أن تكون أقصر من مدة الإعلان ومدة التجديد");
+
+export async function saveLimits(_: ActionResult | null, form: FormData): Promise<ActionResult> {
+  await requireAdmin();
+  const parsed = limitsSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
+  const supabase = await createClient();
+  return finish((await supabase.from("site_settings").update(parsed.data).eq("id", true)).error, "حُفظت المدد.");
+}
+
+export async function sendNotice(_: ActionResult | null, form: FormData): Promise<ActionResult> {
+  await requireAdmin();
+  const body = z.string().trim().min(3).max(300).safeParse(form.get("body"));
+  if (!body.success) return { ok: false, error: "اكتب نصاً من 3 إلى 300 حرف" };
+  const username = String(form.get("username") ?? "").trim().replace(/^@/, "");
+  const supabase = await createClient();
+  let user: string | undefined;
+  if (username) {
+    const { data } = await supabase.from("profiles").select("id").eq("username", username).maybeSingle();
+    if (!data) return { ok: false, error: "لا يوجد مستخدم بهذا الاسم" };
+    user = data.id;
+  }
+  const { data: count, error } = await supabase.rpc("admin_send_notice", { p_body: body.data, p_user: user });
+  return finish(error, user ? "أُرسل الإشعار." : `أُرسل الإشعار إلى ${count} مستخدم.`);
+}
+
+/** Deletes photos no listing or profile uses, a few hundred at a time. */
+export async function cleanUnusedFiles(): Promise<ActionResult> {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_unused_files", {});
+  if (error) return finish(error);
+  let removed = 0;
+  for (const bucket of ["listing-images", "avatars"]) {
+    const names = data.filter((file) => file.bucket === bucket).map((file) => file.name);
+    if (!names.length) continue;
+    const result = await supabase.storage.from(bucket).remove(names);
+    if (result.error) return { ok: false, error: describeError(result.error) };
+    removed += result.data.length;
+  }
+  return finish(null, removed ? `حُذفت الملفات غير المستخدمة، وعددها ${removed}.` : "لا توجد ملفات غير مستخدمة.");
+}
+
 const pageSchema = z.object({
   slug: z.string(),
   title: z.string().trim().min(2, "اكتب عنوان الصفحة").max(100, "العنوان أطول من 100 حرف"),

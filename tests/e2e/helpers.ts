@@ -3,12 +3,14 @@ import sharp from "sharp";
 import { PASSWORD, status, type TestUser } from "../local-supabase";
 
 /** Fails a test on any page crash, CSP violation or console error. */
-export const test = base.extend<{ watch: void }>({
-  watch: [async ({ context }, run) => {
+export const test = base.extend<{ watch: void; expectedError: RegExp | null }>({
+  /** Console errors a test causes on purpose. */
+  expectedError: [null, { option: true }],
+  watch: [async ({ context, expectedError }, run) => {
     const problems: string[] = [];
     context.on("weberror", (error) => problems.push(error.error().message));
     context.on("console", (message) => {
-      if (message.type() === "error" && !/status of (400|401|403|404)/.test(message.text())) problems.push(message.text());
+      if (message.type() === "error" && !/status of (400|401|403|404)/.test(message.text()) && !expectedError?.test(message.text())) problems.push(message.text());
     });
     await run();
     expect(problems).toEqual([]);

@@ -292,7 +292,7 @@ describe("administration", () => {
     expect((await admin.client.rpc("admin_set_ban", { p_user: bad.id, p_banned: true, p_reason: "احتيال" })).error).toBeNull();
     expect((await anonymous().from("listings").select("id").eq("id", id)).data).toEqual([]);
     expect((await bad.client.rpc("start_conversation", { p_listing: listing, p_body: "مرحبا" })).error).not.toBeNull();
-    expect((await bad.client.from("listings").update({ price: 1 }).eq("id", id).select()).data).toEqual([]);
+    expect((await bad.client.from("listings").update({ status: "sold" }).eq("id", id).select()).data).toEqual([]);
     await expect(createListing(bad)).rejects.toBeTruthy();
     expect((await bad.client.rpc("delete_my_account")).error).not.toBeNull();
     await admin.client.rpc("admin_set_ban", { p_user: bad.id, p_banned: false });

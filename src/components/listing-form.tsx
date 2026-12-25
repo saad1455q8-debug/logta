@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { saveListing } from "@/app/actions/listings";
 import { GENERIC_ERROR } from "@/lib/errors";
 import { ImageError, uploadPhoto } from "@/lib/images";
 import { CONDITIONS } from "@/lib/labels";
+import { showToast } from "@/lib/toast";
 import type { Area, Category, Condition, Governorate } from "@/lib/types";
 import { listingSchema, phone as phoneRule, type ListingInput } from "@/lib/validation";
 import { existingPhoto, PhotoPicker, type Photo } from "./photo-picker";
@@ -20,7 +21,50 @@ type Props = {
   initial?: ListingInput;
 };
 
-export function ListingForm({ userId, categories, governorates, areas, whatsappPhone, initial }: Props) {
+const draftKey = (userId: string) => `logta_draft:${userId}`;
+const readDraft = (userId: string) => { try { return localStorage.getItem(draftKey(userId)); } catch { return null; } };
+const writeDraft = (userId: string, draft: ListingInput | null) => {
+  try {
+    if (draft) localStorage.setItem(draftKey(userId), JSON.stringify(draft));
+    else localStorage.removeItem(draftKey(userId));
+  } catch { /* Storage can be full or disabled; the draft is only a convenience. */ }
+};
+const never = () => () => {};
+
+/** Offers to bring back an unfinished listing. Drafts stay on this device and hold the text only, not the photos. */
+export function NewListing(props: Omit<Props, "initial">) {
+  const saved = useSyncExternalStore(never, () => (readDraft(props.userId) ? "yes" : ""), () => "");
+  const [choice, setChoice] = useState<{ draft?: ListingInput } | null>(null);
+  function restore() {
+    try {
+      const draft: ListingInput = { ...JSON.parse(readDraft(props.userId) ?? "{}"), id: null, images: [] };
+      const area = props.areas.find((a) => a.id === Number(draft.areaId));
+      if (area?.governorate_id !== Number(draft.governorateId)) draft.areaId = "";
+      setChoice({ draft });
+    } catch {
+      discard();
+    }
+  }
+  function discard() {
+    writeDraft(props.userId, null);
+    setChoice({});
+  }
+  return (
+    <>
+      {saved && !choice && (
+        <div className="mb-7 flex flex-wrap items-center gap-3 rounded-xl bg-gold-300 px-4 py-3">
+          <p className="me-auto">لديك إعلان بدأته ولم تنشره.</p>
+          <button type="button" onClick={restore} className="btn btn-primary btn-sm">أكمل الكتابة</button>
+          <button type="button" onClick={discard} className="btn btn-outline btn-sm">ابدأ من جديد</button>
+        </div>
+      )}
+      <ListingForm key={choice?.draft ? "draft" : "new"} {...props} initial={choice?.draft} onStart={() => setChoice((current) => current ?? {})} />
+    </>
+  );
+}
+
+export function ListingForm({ userId, categories, governorates, areas, whatsappPhone, initial, onStart }: Props & { onStart?: () => void }) {
+  const isNew = !initial?.id;
   const router = useRouter();
   const [photos, setPhotos] = useState<Photo[]>(() => (initial?.images ?? []).map(existingPhoto));
   const [categoryId, setCategoryId] = useState(Number(initial?.categoryId ?? 0));
@@ -28,32 +72,39 @@ export function ListingForm({ userId, categories, governorates, areas, whatsappP
   const [whatsapp, setWhatsapp] = useState(initial?.allowWhatsapp ?? false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState("");
-  const [pending, setPending] = useState(false);
+  const [progress, setProgress] = useState("");
+  const pending = progress !== "";
   const needsCondition = categories.find((c) => c.id === categoryId)?.requires_condition ?? true;
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
+  function read(form: HTMLFormElement): ListingInput {
     const values = new FormData(form);
     const text = (name: string) => String(values.get(name) ?? "");
-    const input: ListingInput = {
+    return {
       id: initial?.id ?? null,
-      categoryId, governorateId, areaId: text("areaId"),
+      categoryId: Number(text("categoryId")), governorateId: Number(text("governorateId")), areaId: text("areaId"),
       title: text("title"), description: text("description"), price: text("price"),
       negotiable: values.has("negotiable"),
       condition: needsCondition ? ((text("condition") || null) as Condition | null) : null,
       allowWhatsapp: whatsapp,
       images: photos.map((photo) => photo.path ?? photo.key),
     };
+  }
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    const form = event.currentTarget;
+    const input = read(form);
+    const phone = String(new FormData(form).get("whatsapp") ?? "");
 
     const found: Record<string, string> = {};
     const parsed = listingSchema.safeParse(input);
     for (const issue of parsed.error?.issues ?? []) found[String(issue.path[0])] ??= issue.message;
     if (!categoryId) found.categoryId = "اختر القسم";
     if (!governorateId) found.governorateId = "اختر المحافظة";
-    if (!text("areaId")) found.areaId = "اختر المنطقة";
+    if (!input.areaId) found.areaId = "اختر المنطقة";
     if (needsCondition && !input.condition) found.condition = "اختر حالة الغرض";
-    if (whatsapp && !phoneRule.safeParse(text("whatsapp")).success) found.whatsapp = "أدخل رقم واتساب كويتياً من 8 أرقام";
+    if (whatsapp && !phoneRule.safeParse(phone).success) found.whatsapp = "أدخل رقم واتساب كويتياً من 8 أرقام";
     setErrors(found);
     setFailure("");
     const first = Object.keys(found)[0];
@@ -63,26 +114,44 @@ export function ListingForm({ userId, categories, governorates, areas, whatsappP
       return;
     }
 
-    setPending(true);
     try {
-      const stored: Photo[] = [];
-      for (const photo of photos) stored.push(photo.path ? photo : { ...photo, path: await uploadPhoto(userId, photo.prepared!) });
-      setPhotos(stored);
-      const result = await saveListing({ ...input, images: stored.map((photo) => photo.path!) }, text("whatsapp"));
-      if (result.ok) return router.push(`/listing/${result.id}`);
+      const stored = [...photos];
+      const waiting = stored.filter((photo) => !photo.path).length;
+      let done = 0;
+      for (const [index, photo] of stored.entries()) {
+        if (photo.path) continue;
+        setProgress(`جارٍ رفع الصورة ${++done} من ${waiting}…`);
+        stored[index] = { ...photo, path: await uploadPhoto(userId, photo.prepared!) };
+        // Kept one by one, so trying again after a dropped connection continues from here.
+        setPhotos([...stored]);
+      }
+      setProgress(isNew ? "جارٍ نشر الإعلان…" : "جارٍ حفظ التعديلات…");
+      const result = await saveListing({ ...input, images: stored.map((photo) => photo.path!) }, phone);
+      if (result.ok) {
+        if (isNew) writeDraft(userId, null);
+        showToast(isNew ? "نُشر إعلانك." : "حُفظت التعديلات.");
+        return router.push(`/listing/${result.id}`);
+      }
       setFailure(result.error);
     } catch (reason) {
       setFailure(reason instanceof ImageError ? reason.message : GENERIC_ERROR);
     }
-    setPending(false);
+    setProgress("");
   }
 
   const props = (name: string) => ({ id: name, name, "aria-invalid": name in errors || undefined, className: "input" });
   const check = "size-5 accent-navy";
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-7">
-      <div id="images"><PhotoPicker photos={photos} onChange={setPhotos} error={errors.images} /></div>
+    <form onSubmit={submit} noValidate className="space-y-7" aria-busy={pending}
+      onChange={isNew ? (event) => {
+        const { title, description, ...rest } = read(event.currentTarget);
+        // Nothing worth keeping until something has been written.
+        if (!title.trim() && !description.trim()) return;
+        writeDraft(userId, { ...rest, title, description, images: [] });
+        onStart?.();
+      } : undefined}>
+      <div id="images"><PhotoPicker photos={photos} onChange={setPhotos} disabled={pending} error={errors.images} /></div>
       <Field id="title" label="العنوان" error={errors.title}>
         <input {...props("title")} defaultValue={initial?.title} maxLength={80} placeholder="مثال: آيفون 15 برو 256 جيجا" />
       </Field>
@@ -118,7 +187,7 @@ export function ListingForm({ userId, categories, governorates, areas, whatsappP
         </Field>
         <Field id="areaId" label="المنطقة" error={errors.areaId}>
           <select key={governorateId} {...props("areaId")} disabled={!governorateId}
-            defaultValue={governorateId === initial?.governorateId ? String(initial.areaId) : ""}>
+            defaultValue={governorateId === Number(initial?.governorateId) && initial ? String(initial.areaId) : ""}>
             <option value="" disabled>{governorateId ? "اختر المنطقة" : "اختر المحافظة أولاً"}</option>
             {areas.filter((a) => a.governorate_id === governorateId).map((a) => <option key={a.id} value={a.id}>{a.name_ar}</option>)}
           </select>
@@ -138,7 +207,7 @@ export function ListingForm({ userId, categories, governorates, areas, whatsappP
       </div>
       {failure && <Notice tone="error">{failure}</Notice>}
       {Object.keys(errors).length > 0 && <Notice tone="error">أكمل الحقول المحددة ثم حاول مرة أخرى.</Notice>}
-      <button disabled={pending} className="btn btn-primary w-full sm:w-auto sm:px-10">{pending ? "جارٍ الحفظ…" : initial ? "حفظ التعديلات" : "نشر الإعلان"}</button>
+      <button disabled={pending} className="btn btn-primary w-full sm:w-auto sm:px-10">{progress || (isNew ? "نشر الإعلان" : "حفظ التعديلات")}</button>
     </form>
   );
 }

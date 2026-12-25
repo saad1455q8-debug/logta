@@ -9,13 +9,16 @@ export type ReportStatus = Database["public"]["Enums"]["report_status"];
 export type Category = Tables["categories"]["Row"];
 export type Governorate = Tables["governorates"]["Row"];
 export type Area = Tables["areas"]["Row"];
+export type Notification = Tables["notifications"]["Row"];
 export type Message = Tables["messages"]["Row"];
 
 /** Postgres reports every view column as nullable; these are the ones that really can be. */
 type CardRow = Database["public"]["Views"]["listing_cards"]["Row"];
-type NullableCardColumn = "condition" | "cover_path" | "featured_until" | "removal_reason";
+type NullableCardColumn = "condition" | "cover_path" | "featured_until" | "removal_reason" | "last_renewed_at";
+/** The stored status, with "active" split by how much of the listing's life is left. */
+export type ListingState = ListingStatus | "expiring" | "expired";
 export type ListingCard = {
-  [K in keyof CardRow]: K extends NullableCardColumn ? CardRow[K] : NonNullable<CardRow[K]>;
+  [K in keyof CardRow]: K extends "state" ? ListingState : K extends NullableCardColumn ? CardRow[K] : NonNullable<CardRow[K]>;
 };
 
 export type Viewer = {
@@ -24,6 +27,8 @@ export type Viewer = {
   username: string;
   displayName: string;
   avatarPath: string | null;
+  /** Still carrying the name the system made up at sign-up. */
+  needsName: boolean;
   isAdmin: boolean;
   isBanned: boolean;
   banReason: string | null;

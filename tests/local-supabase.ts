@@ -12,6 +12,10 @@ const options = { auth: { persistSession: false, autoRefreshToken: false } };
 export const service = createClient(status.API_URL, status.SECRET_KEY, options);
 export const anonymous = () => createClient(status.API_URL, status.PUBLISHABLE_KEY, options);
 
+/** Runs SQL as the project owner would in the SQL editor. */
+export const sql = (query: string) =>
+  execFileSync("docker", ["exec", "supabase_db_logta", "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-Atc", query], { encoding: "utf8" }).trim();
+
 export const PASSWORD = "Passw0rd123";
 export type TestUser = { id: string; email: string; username: string; client: SupabaseClient };
 
@@ -20,6 +24,7 @@ const created: string[] = [];
 /** Deletes the accounts this run made, with their listings and files. */
 export async function cleanUp() {
   for (const id of created) {
+    await service.from("listings").delete().eq("seller_id", id);
     const bucket = service.storage.from("listing-images");
     const { data } = await bucket.list(id, { limit: 100 });
     if (data?.length) await bucket.remove(data.map((file) => `${id}/${file.name}`));
@@ -47,10 +52,11 @@ export const JPEG = Buffer.from(
   "base64",
 );
 
+/** Stored by the service, as the website's own server would after checking the photo. */
 export async function uploadImage(user: TestUser, folder = user.id) {
   const base = `${folder}/${randomUUID()}`;
   for (const suffix of ["", "_t"]) {
-    const { error } = await user.client.storage.from("listing-images").upload(`${base}${suffix}.jpg`, JPEG, { contentType: "image/jpeg" });
+    const { error } = await service.storage.from("listing-images").upload(`${base}${suffix}.jpg`, JPEG, { contentType: "image/jpeg" });
     if (error) throw error;
   }
   return `${base}.jpg`;

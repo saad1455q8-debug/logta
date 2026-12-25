@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import type { AuthError } from "@supabase/supabase-js";
+import { TURNSTILE_KEY } from "@/lib/env";
 import { fullNavigate } from "@/lib/navigate";
 import { createClient } from "@/lib/supabase/client";
 import * as rules from "@/lib/validation";
+import { Captcha } from "./captcha";
 import { Field, Notice } from "./ui";
 
 // Auth runs in the browser on purpose: Supabase limits attempts per IP address, and from
@@ -20,6 +23,8 @@ const AUTH_ERRORS: Record<string, string> = {
   same_password: "اختر كلمة مرور مختلفة عن الحالية.",
   user_already_exists: "يوجد حساب بهذا البريد. سجّل الدخول بدلاً من ذلك.",
   email_address_invalid: "تعذر استخدام هذا البريد. جرّب بريداً آخر.",
+  captcha_failed: "أكمل خطوة التحقق ثم حاول مرة أخرى.",
+  session_expired: "انتهت صلاحية الرابط. اطلب رابطاً جديداً.",
   signup_disabled: "التسجيل متوقف حالياً.",
 };
 export const authMessage = (error: AuthError) => AUTH_ERRORS[error.code ?? ""]
@@ -32,34 +37,94 @@ const check = (schema: { safeParse: (value: unknown) => { success: boolean; erro
   return result.success ? null : rules.firstIssue(result.error as Parameters<typeof rules.firstIssue>[0]);
 };
 
-function useSubmit(run: (values: Record<string, string>) => Promise<string | void>) {
+/** Handles a form: cleans the email, passes the bot-check token, and ignores a second press while busy. */
+function useSubmit(run: (values: Record<string, string>, captchaToken: string | undefined) => Promise<string | void>) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [token, setToken] = useState("");
+  const [attempt, setAttempt] = useState(0);
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending) return;
     const values = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
     if (values.email !== undefined) {
       values.email = rules.cleanEmail(values.email);
       const invalid = check(rules.email, values.email);
       if (invalid) return setError(invalid);
     }
+    if (TURNSTILE_KEY && !token) return setError(AUTH_ERRORS.captcha_failed);
     setError("");
     setPending(true);
-    const message = await run(values).catch(() => "تعذر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.");
+    const message = await run(values, token || undefined).catch(() => "تعذر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.");
     if (message) setError(message);
     setPending(false);
+    setToken("");
+    setAttempt((n) => n + 1);
   }
-  return { error, pending, onSubmit };
+  return { error, pending, onSubmit, captcha: <Captcha key={attempt} onToken={setToken} /> };
 }
 
 const EmailField = () => (
   <Field id="email" label="البريد الإلكتروني"><input id="email" name="email" type="text" inputMode="email" required autoComplete="email" autoCapitalize="none" spellCheck={false} dir="ltr" className="input text-end" /></Field>
 );
-const PasswordField = ({ isNew, label = "كلمة المرور" }: { isNew?: boolean; label?: string }) => (
-  <Field id="password" label={label} hint={isNew ? "8 أحرف على الأقل، فيها حرف إنجليزي ورقم." : undefined}>
-    <input id="password" name="password" type="password" required autoComplete={isNew ? "new-password" : "current-password"} dir="ltr" className="input text-end" />
-  </Field>
-);
+
+function PasswordField({ isNew, label = "كلمة المرور" }: { isNew?: boolean; label?: string }) {
+  const [shown, setShown] = useState(false);
+  const Icon = shown ? EyeOff : Eye;
+  return (
+    <Field id="password" label={label} hint={isNew ? "8 أحرف على الأقل، فيها حرف إنجليزي ورقم." : undefined}>
+      <div className="relative">
+        {/* The button sits at the visual left, so the text keeps clear of it on that side. */}
+        <input id="password" name="password" type={shown ? "text" : "password"} required autoComplete={isNew ? "new-password" : "current-password"} autoCapitalize="none" spellCheck={false} dir="ltr" className="input pl-12 text-end" />
+        <button type="button" onClick={() => setShown(!shown)} aria-pressed={shown} aria-label={shown ? "إخفاء ما كتبت" : "إظهار ما كتبت"} className="absolute inset-y-0 end-0 grid w-11 place-items-center rounded-xl text-muted hover:text-navy"><Icon className="size-5" /></button>
+      </div>
+    </Field>
+  );
+}
+
+const RESEND_SECONDS = 60;
+
+/** Sends an email again, at most once a minute. Counts down from the start because one was just sent. */
+function ResendButton({ label, send }: { label: string; send: (captchaToken: string | undefined) => Promise<AuthError | null> }) {
+  const [left, setLeft] = useState(RESEND_SECONDS);
+  const [token, setToken] = useState("");
+  const [pending, setPending] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const waiting = left > 0;
+  useEffect(() => {
+    if (!waiting) return;
+    const until = Date.now() + RESEND_SECONDS * 1000;
+    // Measured against the clock: phones pause timers while the person is away in the mail app.
+    const timer = setInterval(() => setLeft(Math.max(0, Math.ceil((until - Date.now()) / 1000))), 500);
+    return () => clearInterval(timer);
+  }, [waiting]);
+
+  async function press() {
+    setPending(true);
+    const error = await send(token || undefined).catch(() => ({ code: "", message: "" }) as AuthError);
+    setResult(error ? { ok: false, text: authMessage(error) } : { ok: true, text: "أرسلنا رسالة جديدة. استخدم أحدث رسالة وصلتك." });
+    setPending(false);
+    setToken("");
+    if (!error) setLeft(RESEND_SECONDS);
+  }
+  return (
+    <div className="space-y-3">
+      {result && <Notice tone={result.ok ? "success" : "error"}>{result.text}</Notice>}
+      {!waiting && <Captcha onToken={setToken} />}
+      <button type="button" disabled={waiting || pending || (!!TURNSTILE_KEY && !token)} onClick={press} className="btn btn-outline w-full tabular-nums">
+        {pending ? "جارٍ الإرسال…" : waiting ? `${label} بعد ${left} ثانية` : label}
+      </button>
+    </div>
+  );
+}
+
+/** The page to open after an emailed link, which cannot carry it. Read by /auth/confirm, in this browser only. */
+const rememberNext = (next: string) => {
+  document.cookie = `logta_next=${encodeURIComponent(next)}; path=/auth; max-age=86400; samesite=lax${window.location.protocol === "https:" ? "; secure" : ""}`;
+};
+
+const resendConfirmation = (email: string, next: string) => async (captchaToken: string | undefined) =>
+  (await createClient().auth.resend({ type: "signup", email, options: { emailRedirectTo: confirmUrl(next), captchaToken } })).error;
 
 function GoogleButton({ next }: { next: string }) {
   const [error, setError] = useState("");
@@ -91,11 +156,13 @@ function GoogleButton({ next }: { next: string }) {
 
 export function LoginForm({ next, problem, google }: { next: string; problem?: string; google: boolean }) {
   const [unconfirmed, setUnconfirmed] = useState("");
-  const [resent, setResent] = useState(false);
-  const { error, pending, onSubmit } = useSubmit(async ({ email, password }) => {
+  const { error, pending, onSubmit, captcha } = useSubmit(async ({ email, password }, captchaToken) => {
     setUnconfirmed("");
-    const { error } = await createClient().auth.signInWithPassword({ email: email, password });
-    if (error?.code === "email_not_confirmed") setUnconfirmed(email);
+    const { error } = await createClient().auth.signInWithPassword({ email, password, options: { captchaToken } });
+    if (error?.code === "email_not_confirmed") {
+      rememberNext(next);
+      setUnconfirmed(email);
+    }
     if (error) return authMessage(error);
     fullNavigate(next);
   });
@@ -108,12 +175,8 @@ export function LoginForm({ next, problem, google }: { next: string; problem?: s
       <EmailField />
       <PasswordField />
       {error && <Notice tone="error">{error}</Notice>}
-      {unconfirmed && (resent
-        ? <Notice tone="success">أرسلنا رسالة تأكيد جديدة إلى {unconfirmed}.</Notice>
-        : <button type="button" className="link" onClick={async () => {
-            const { error } = await createClient().auth.resend({ type: "signup", email: unconfirmed, options: { emailRedirectTo: confirmUrl(next) } });
-            if (!error) setResent(true);
-          }}>إعادة إرسال رسالة التأكيد</button>)}
+      {unconfirmed && <ResendButton key={unconfirmed} label="إعادة إرسال رسالة التأكيد" send={resendConfirmation(unconfirmed, next)} />}
+      {captcha}
       <button disabled={pending} className="btn btn-primary w-full">{pending ? "جارٍ الدخول…" : "دخول"}</button>
       <div className="flex flex-wrap justify-between gap-2 text-sm">
         <Link href="/forgot-password" className="link">نسيت كلمة المرور؟</Link>
@@ -125,21 +188,16 @@ export function LoginForm({ next, problem, google }: { next: string; problem?: s
 
 export function SignupForm({ next, google }: { next: string; google: boolean }) {
   const [sentTo, setSentTo] = useState("");
-  const { error, pending, onSubmit } = useSubmit(async ({ display_name, username, email, password }) => {
-    const invalid = check(rules.displayName, display_name) ?? check(rules.username, username) ?? check(rules.password, password);
+  const { error, pending, onSubmit, captcha } = useSubmit(async ({ email, password }, captchaToken) => {
+    const invalid = check(rules.password, password);
     if (invalid) return invalid;
-    const supabase = createClient();
-    const available = await supabase.rpc("username_available", { p_username: username.trim() });
-    if (available.error) return "تعذر الاتصال. حاول مرة أخرى.";
-    if (!available.data) return "اسم المستخدم محجوز. اختر اسماً آخر.";
-    const { data, error } = await supabase.auth.signUp({
-      email: email, password,
-      options: { data: { username: username.trim(), display_name: display_name.trim() }, emailRedirectTo: confirmUrl(next) },
-    });
+    // The database gives the account a unique username, which its owner can change later.
+    const { data, error } = await createClient().auth.signUp({ email, password, options: { emailRedirectTo: confirmUrl(next), captchaToken } });
     if (error) return authMessage(error);
     // With email confirmation switched off, Supabase signs the user in straight away.
-    if (data.session) fullNavigate(next);
-    else setSentTo(email);
+    if (data.session) return fullNavigate(next);
+    rememberNext(next);
+    setSentTo(email);
   });
 
   if (sentTo) {
@@ -147,8 +205,10 @@ export function SignupForm({ next, google }: { next: string; google: boolean }) 
       <div className="space-y-4">
         <h1 className="text-3xl">أكّد بريدك</h1>
         <p>أرسلنا رابط التأكيد إلى <bdi className="font-medium">{sentTo}</bdi>. افتح الرسالة واضغط الزر لتفعيل حسابك.</p>
-        <p className="text-sm text-muted">لم تصلك؟ راجع مجلد الرسائل غير المرغوبة. وإذا كان لديك حساب بهذا البريد فسجّل الدخول.</p>
-        <Link href="/login" className="btn btn-outline w-full">صفحة الدخول</Link>
+        <Notice tone="info">لم تجد الرسالة؟ افتح مجلد <strong>الرسائل غير المرغوبة (Spam)</strong>، واضغط «ليست غير مرغوبة» لتصلك رسائلنا لاحقاً.</Notice>
+        <ResendButton label="إعادة إرسال الرسالة" send={resendConfirmation(sentTo, next)} />
+        <p className="text-sm text-muted">إذا كان لديك حساب بهذا البريد فلن تصلك رسالة تأكيد. <Link href={`/login?next=${encodeURIComponent(next)}`} className="link">سجّل الدخول</Link></p>
+        <button type="button" onClick={() => setSentTo("")} className="link text-sm">تغيير البريد</button>
       </div>
     );
   }
@@ -156,13 +216,10 @@ export function SignupForm({ next, google }: { next: string; google: boolean }) 
     <form onSubmit={onSubmit} className="space-y-5">
       <h1 className="text-3xl">إنشاء حساب</h1>
       {google && <GoogleButton next={next} />}
-      <Field id="display_name" label="الاسم الظاهر"><input id="display_name" name="display_name" required maxLength={40} autoComplete="name" className="input" /></Field>
-      <Field id="username" label="اسم المستخدم" hint="بحروف إنجليزية، مثل ahmad120. يظهر في رابط صفحتك.">
-        <input id="username" name="username" required maxLength={20} autoComplete="username" autoCapitalize="none" spellCheck={false} dir="ltr" className="input text-end" />
-      </Field>
       <EmailField />
       <PasswordField isNew />
       {error && <Notice tone="error">{error}</Notice>}
+      {captcha}
       <button disabled={pending} className="btn btn-primary w-full">{pending ? "جارٍ إنشاء الحساب…" : "إنشاء الحساب"}</button>
       <p className="text-sm text-muted">بإنشاء الحساب أنت توافق على <Link href="/p/terms" className="link">الشروط</Link> و<Link href="/p/privacy" className="link">سياسة الخصوصية</Link>.</p>
       <p className="text-sm">لديك حساب؟ <Link href={`/login?next=${encodeURIComponent(next)}`} className="link">سجّل الدخول</Link></p>
@@ -171,20 +228,28 @@ export function SignupForm({ next, google }: { next: string; google: boolean }) 
 }
 
 export function ForgotPasswordForm() {
-  const [sent, setSent] = useState(false);
-  const { error, pending, onSubmit } = useSubmit(async ({ email }) => {
-    const { error } = await createClient().auth.resetPasswordForEmail(email, { redirectTo: confirmUrl("/reset-password") });
+  const [sentTo, setSentTo] = useState("");
+  const request = async (email: string, captchaToken: string | undefined) =>
+    (await createClient().auth.resetPasswordForEmail(email, { redirectTo: confirmUrl("/reset-password"), captchaToken })).error;
+  const { error, pending, onSubmit, captcha } = useSubmit(async ({ email }, captchaToken) => {
+    const error = await request(email, captchaToken);
     if (error) return authMessage(error);
-    setSent(true);
+    setSentTo(email);
   });
   return (
     <form onSubmit={onSubmit} className="space-y-5">
       <h1 className="text-3xl">نسيت كلمة المرور؟</h1>
-      {sent ? <Notice tone="success">إذا كان البريد مسجلاً لدينا فستصلك رسالة فيها رابط تغيير كلمة المرور.</Notice> : (
+      {sentTo ? (
+        <>
+          <Notice tone="success">إذا كان <bdi>{sentTo}</bdi> مسجلاً لدينا فستصلك رسالة فيها رابط تغيير كلمة المرور. راجع مجلد الرسائل غير المرغوبة أيضاً.</Notice>
+          <ResendButton label="إعادة إرسال الرابط" send={(captchaToken) => request(sentTo, captchaToken)} />
+        </>
+      ) : (
         <>
           <p className="text-muted">اكتب بريدك وسنرسل لك رابطاً لاختيار كلمة مرور جديدة.</p>
           <EmailField />
           {error && <Notice tone="error">{error}</Notice>}
+          {captcha}
           <button disabled={pending} className="btn btn-primary w-full">{pending ? "جارٍ الإرسال…" : "إرسال الرابط"}</button>
         </>
       )}

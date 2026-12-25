@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, Search } from "lucide-react";
@@ -8,6 +9,8 @@ import { EmptyState } from "@/components/ui";
 import { getViewer } from "@/lib/auth";
 import { formatPrice, imageUrl } from "@/lib/format";
 import { getCategories, getFavoriteIds, getLatest, getSettings } from "@/lib/queries";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function HomePage() {
   const [viewer, settings, categories, featured, latest, favorites] = await Promise.all([

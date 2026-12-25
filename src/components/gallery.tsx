@@ -14,6 +14,16 @@ export function Gallery({ paths, title }: { paths: string[]; title: string }) {
     if (event.key === "ArrowLeft") move(1);
     if (event.key === "ArrowRight") move(-1);
   };
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const swipe = {
+    onTouchStart: (event: React.TouchEvent) => { start.current = event.touches.length === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null; },
+    onTouchEnd: (event: React.TouchEvent) => {
+      if (!start.current || paths.length < 2) return;
+      const [dx, dy] = [event.changedTouches[0].clientX - start.current.x, event.changedTouches[0].clientY - start.current.y];
+      // A mostly vertical movement is the page being scrolled.
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) move(dx > 0 ? 1 : -1);
+    },
+  };
   const arrow = "absolute top-1/2 z-10 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-navy shadow-sm hover:bg-white";
   const arrows = paths.length > 1 && (
     <>
@@ -25,11 +35,12 @@ export function Gallery({ paths, title }: { paths: string[]; title: string }) {
 
   return (
     <div onKeyDown={onKey}>
-      <div className="relative overflow-hidden rounded-2xl bg-sage-100">
+      <div {...swipe} className="relative overflow-hidden rounded-2xl bg-sage-100">
         <button type="button" onClick={() => dialog.current?.showModal()} aria-label="تكبير الصورة" className="block w-full cursor-zoom-in">
           <Image src={imageUrl(paths[index])} alt={alt} width={1200} height={900} loading="eager" fetchPriority="high" className="aspect-[4/3] w-full object-contain" />
         </button>
         {arrows}
+        {paths.length > 1 && <span aria-hidden="true" className="absolute start-3 top-3 rounded-lg bg-navy/75 px-2.5 py-1 text-xs text-white tabular-nums">{index + 1} / {paths.length}</span>}
       </div>
       {paths.length > 1 && (
         <ul className="mt-3 flex gap-2 overflow-x-auto p-0.5 pb-2">
@@ -42,7 +53,7 @@ export function Gallery({ paths, title }: { paths: string[]; title: string }) {
           ))}
         </ul>
       )}
-      <dialog ref={dialog} aria-label="عرض الصور" className="m-0 h-dvh max-h-none w-dvw max-w-none bg-navy">
+      <dialog ref={dialog} {...swipe} aria-label="عرض الصور" className="m-0 h-dvh max-h-none w-dvw max-w-none bg-navy">
         <Image src={imageUrl(paths[index])} alt={alt} fill className="object-contain" />
         {arrows}
         <button type="button" onClick={() => dialog.current?.close()} aria-label="إغلاق" className="absolute end-3 top-3 z-10 grid size-11 place-items-center rounded-full bg-white text-navy"><X className="size-5" /></button>

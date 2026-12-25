@@ -243,14 +243,14 @@ isOneToOne: false
                   ]
                 },"listings": {
                   Row: {
-                    "allow_whatsapp": boolean,"area_id": number,"category_id": number,"condition": Database["public"]['Enums']["listing_condition"] | null,"created_at": string,"description": string,"featured_until": string | null,"governorate_id": number,"id": string,"is_hidden": boolean,"is_negotiable": boolean,"price": number,"removal_reason": string | null,"search_text": string | null,"seller_id": string,"status": Database["public"]['Enums']["listing_status"],"title": string,"updated_at": string,"views_count": number
+                    "allow_whatsapp": boolean,"area_id": number,"category_id": number,"condition": Database["public"]['Enums']["listing_condition"] | null,"created_at": string,"description": string,"expires_at": string,"featured_until": string | null,"governorate_id": number,"id": string,"is_hidden": boolean,"is_negotiable": boolean,"last_renewed_at": string | null,"price": number,"removal_reason": string | null,"renewed_count": number,"search_text": string | null,"seller_id": string,"status": Database["public"]['Enums']["listing_status"],"title": string,"updated_at": string,"views_count": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "allow_whatsapp"?: boolean,"area_id": number,"category_id": number,"condition"?: Database["public"]['Enums']["listing_condition"] | null,"created_at"?: string,"description": string,"featured_until"?: string | null,"governorate_id": number,"id"?: string,"is_hidden"?: boolean,"is_negotiable"?: boolean,"price": number,"removal_reason"?: string | null,"search_text"?: never,"seller_id"?: string,"status"?: Database["public"]['Enums']["listing_status"],"title": string,"updated_at"?: string,"views_count"?: number
+                    "allow_whatsapp"?: boolean,"area_id": number,"category_id": number,"condition"?: Database["public"]['Enums']["listing_condition"] | null,"created_at"?: string,"description": string,"expires_at": string,"featured_until"?: string | null,"governorate_id": number,"id"?: string,"is_hidden"?: boolean,"is_negotiable"?: boolean,"last_renewed_at"?: string | null,"price": number,"removal_reason"?: string | null,"renewed_count"?: number,"search_text"?: never,"seller_id"?: string,"status"?: Database["public"]['Enums']["listing_status"],"title": string,"updated_at"?: string,"views_count"?: number
                   }
                   Update: {
-                    "allow_whatsapp"?: boolean,"area_id"?: number,"category_id"?: number,"condition"?: Database["public"]['Enums']["listing_condition"] | null,"created_at"?: string,"description"?: string,"featured_until"?: string | null,"governorate_id"?: number,"id"?: string,"is_hidden"?: boolean,"is_negotiable"?: boolean,"price"?: number,"removal_reason"?: string | null,"search_text"?: never,"seller_id"?: string,"status"?: Database["public"]['Enums']["listing_status"],"title"?: string,"updated_at"?: string,"views_count"?: number
+                    "allow_whatsapp"?: boolean,"area_id"?: number,"category_id"?: number,"condition"?: Database["public"]['Enums']["listing_condition"] | null,"created_at"?: string,"description"?: string,"expires_at"?: string,"featured_until"?: string | null,"governorate_id"?: number,"id"?: string,"is_hidden"?: boolean,"is_negotiable"?: boolean,"last_renewed_at"?: string | null,"price"?: number,"removal_reason"?: string | null,"renewed_count"?: number,"search_text"?: never,"seller_id"?: string,"status"?: Database["public"]['Enums']["listing_status"],"title"?: string,"updated_at"?: string,"views_count"?: number
                   }
                   Relationships: [
                     {
@@ -294,6 +294,44 @@ isOneToOne: false
     },{
       foreignKeyName: "messages_sender_id_fkey"
       columns: ["sender_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notifications": {
+                  Row: {
+                    "body": string,"conversation_id": string | null,"created_at": string,"dedupe_key": string | null,"id": number,"kind": Database["public"]['Enums']["notification_kind"],"listing_id": string | null,"read_at": string | null,"title": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string,"conversation_id"?: string | null,"created_at"?: string,"dedupe_key"?: string | null,"id"?: never,"kind": Database["public"]['Enums']["notification_kind"],"listing_id"?: string | null,"read_at"?: string | null,"title"?: string,"user_id": string
+                  }
+                  Update: {
+                    "body"?: string,"conversation_id"?: string | null,"created_at"?: string,"dedupe_key"?: string | null,"id"?: never,"kind"?: Database["public"]['Enums']["notification_kind"],"listing_id"?: string | null,"read_at"?: string | null,"title"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notifications_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "conversations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_listing_id_fkey"
+      columns: ["listing_id"]
+isOneToOne: false
+      referencedRelation: "listing_cards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_listing_id_fkey"
+      columns: ["listing_id"]
+isOneToOne: false
+      referencedRelation: "listings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_user_id_fkey"
+      columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -433,14 +471,14 @@ isOneToOne: false
                   ]
                 },"site_settings": {
                   Row: {
-                    "announcement": string,"hero_subtitle": string,"hero_title": string,"id": boolean
+                    "announcement": string,"hero_subtitle": string,"hero_title": string,"id": boolean,"listing_days": number,"notice_days": number,"renew_days": number,"user_storage_mb": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "announcement"?: string,"hero_subtitle": string,"hero_title": string,"id"?: boolean
+                    "announcement"?: string,"hero_subtitle": string,"hero_title": string,"id"?: boolean,"listing_days"?: number,"notice_days"?: number,"renew_days"?: number,"user_storage_mb"?: number
                   }
                   Update: {
-                    "announcement"?: string,"hero_subtitle"?: string,"hero_title"?: string,"id"?: boolean
+                    "announcement"?: string,"hero_subtitle"?: string,"hero_title"?: string,"id"?: boolean,"listing_days"?: number,"notice_days"?: number,"renew_days"?: number,"user_storage_mb"?: number
                   }
                   Relationships: [
                     
@@ -470,7 +508,7 @@ isOneToOne: true
           Views: {
             "listing_cards": {
                   Row: {
-                    "area_id": number,"area_name": string,"category_id": number,"category_name": string,"category_slug": string,"condition": Database["public"]['Enums']["listing_condition"] | null,"cover_path": string | null,"created_at": string,"featured_until": string | null,"governorate_id": number,"governorate_name": string,"id": string,"is_featured": boolean,"is_hidden": boolean,"is_negotiable": boolean,"price": number,"removal_reason": string | null,"search_text": string | null,"seller_id": string,"status": Database["public"]['Enums']["listing_status"],"title": string,"views_count": number
+                    "area_id": number,"area_name": string,"category_id": number,"category_name": string,"category_slug": string,"condition": Database["public"]['Enums']["listing_condition"] | null,"cover_path": string | null,"created_at": string,"expires_at": string,"featured_until": string | null,"governorate_id": number,"governorate_name": string,"id": string,"is_featured": boolean,"is_hidden": boolean,"is_negotiable": boolean,"last_renewed_at": string | null,"price": number,"removal_reason": string | null,"renewed_count": number,"search_text": string | null,"seller_id": string,"state": string | null,"status": Database["public"]['Enums']["listing_status"],"title": string,"views_count": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -508,6 +546,9 @@ isOneToOne: false
               "ban_reason": string,"created_at": string,"display_name": string,"email": string,"id": string,"is_banned": boolean,"listings_count": number,"reports_count": number,"role": Database["public"]['Enums']["user_role"],"total": number,"username": string
             }[]
                            },
+"admin_send_notice":
+{ Args: { "p_body": string,"p_user"?: string }; Returns: number
+                           },
 "admin_set_ban":
 { Args: { "p_banned": boolean,"p_reason"?: string,"p_user": string }; Returns: undefined
                            },
@@ -519,6 +560,14 @@ isOneToOne: false
                            },
 "admin_stats":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_unused_files":
+{ Args: { "p_limit"?: number }; Returns: {
+              "bucket": string,"name": string
+            }[]
+                           },
+"close_upload":
+{ Args: { "p_names": (string)[] }; Returns: undefined
                            },
 "delete_my_account":
 { Args: Record<PropertyKey, never>; Returns: undefined
@@ -532,16 +581,33 @@ isOneToOne: false
 "mark_conversation_read":
 { Args: { "p_conversation": string }; Returns: undefined
                            },
+"mark_notifications_read":
+{ Args: { "p_id"?: number }; Returns: undefined
+                           },
+"my_badges":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "my_conversations":
 { Args: Record<PropertyKey, never>; Returns: {
               "id": string,"last_message": string,"last_message_at": string,"listing_id": string,"listing_title": string,"other_avatar": string,"other_id": string,"other_name": string,"other_username": string,"unread": boolean
             }[]
                            },
+"my_unused_files":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "bucket": string,"name": string
+            }[]
+                           },
 "normalize_ar":
 { Args: { "input": string }; Returns: string
                            },
+"open_upload":
+{ Args: { "p_bucket": string,"p_key"?: string,"p_names": (string)[] }; Returns: undefined
+                           },
 "record_view":
 { Args: { "p_listing": string }; Returns: undefined
+                           },
+"renew_listing":
+{ Args: { "p_listing": string }; Returns: string
                            },
 "save_listing":
 { Args: { "p_area": number,"p_category": number,"p_condition": Database["public"]['Enums']["listing_condition"],"p_description": string,"p_governorate": number,"p_id": string,"p_images": (string)[],"p_negotiable": boolean,"p_price": number,"p_title": string,"p_whatsapp": boolean }; Returns: string
@@ -556,6 +622,7 @@ isOneToOne: false
 "condition": Database["public"]['Enums']["listing_condition"] | null,
 "cover_path": string | null,
 "created_at": string,
+"expires_at": string,
 "featured_until": string | null,
 "governorate_id": number,
 "governorate_name": string,
@@ -563,10 +630,13 @@ isOneToOne: false
 "is_featured": boolean,
 "is_hidden": boolean,
 "is_negotiable": boolean,
+"last_renewed_at": string | null,
 "price": number,
 "removal_reason": string | null,
+"renewed_count": number,
 "search_text": string | null,
 "seller_id": string,
+"state": string | null,
 "status": Database["public"]['Enums']["listing_status"],
 "title": string,
 "views_count": number
@@ -577,6 +647,9 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"search_page":
+{ Args: { "p_area"?: number,"p_category"?: number,"p_condition"?: Database["public"]['Enums']["listing_condition"],"p_governorate"?: number,"p_limit"?: number,"p_max"?: number,"p_min"?: number,"p_offset"?: number,"p_query"?: string,"p_sort"?: string }; Returns: Json
+                           },
 "start_conversation":
 { Args: { "p_body": string,"p_listing": string }; Returns: string
                            },
@@ -588,7 +661,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "listing_condition": "new"|"like_new"|"good"|"fair"|"for_parts","listing_status": "active"|"paused"|"sold"|"removed","report_reason": "fraud"|"prohibited"|"wrong_info"|"duplicate"|"offensive"|"other","report_status": "open"|"resolved"|"dismissed","user_role": "user"|"admin"
+            "listing_condition": "new"|"like_new"|"good"|"fair"|"for_parts","listing_status": "active"|"paused"|"sold"|"removed","notification_kind": "message"|"listing_expiring"|"listing_expired"|"listing_renewed"|"listing_removed"|"listing_restored"|"admin_notice"|"new_report","report_reason": "fraud"|"prohibited"|"wrong_info"|"duplicate"|"offensive"|"other","report_status": "open"|"resolved"|"dismissed","user_role": "user"|"admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -704,7 +777,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "listing_condition": ["new", "like_new", "good", "fair", "for_parts"],"listing_status": ["active", "paused", "sold", "removed"],"report_reason": ["fraud", "prohibited", "wrong_info", "duplicate", "offensive", "other"],"report_status": ["open", "resolved", "dismissed"],"user_role": ["user", "admin"]
+            "listing_condition": ["new", "like_new", "good", "fair", "for_parts"],"listing_status": ["active", "paused", "sold", "removed"],"notification_kind": ["message", "listing_expiring", "listing_expired", "listing_renewed", "listing_removed", "listing_restored", "admin_notice", "new_report"],"report_reason": ["fraud", "prohibited", "wrong_info", "duplicate", "offensive", "other"],"report_status": ["open", "resolved", "dismissed"],"user_role": ["user", "admin"]
           }
         }
 } as const

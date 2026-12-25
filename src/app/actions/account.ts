@@ -60,7 +60,10 @@ export async function deleteAccount(): Promise<ActionResult> {
   if (!viewer) return SIGNED_OUT;
   if (viewer.isBanned) return { ok: false, error: "لا يمكن حذف حساب موقوف." };
   const supabase = await createClient();
-  // Files go first: after the account is gone nobody is allowed to delete them.
+  // Listings go first because a photo in use cannot be deleted, then files, then the account:
+  // once it is gone nobody is allowed to delete them.
+  const listings = await supabase.from("listings").delete().eq("seller_id", viewer.id);
+  if (listings.error) return { ok: false, error: describeError(listings.error) };
   for (const bucket of ["listing-images", "avatars"]) {
     for (;;) {
       const { data: files, error } = await supabase.storage.from(bucket).list(viewer.id, { limit: 100 });

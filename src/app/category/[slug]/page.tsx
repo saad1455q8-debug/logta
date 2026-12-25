@@ -13,7 +13,10 @@ async function findCategory(params: Props["params"]) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const category = await findCategory(params);
-  return { title: `${category.name_ar} المستعملة في الكويت`, alternates: { canonical: `/category/${category.slug}` } };
+  const title = `${category.name_ar} للبيع في الكويت`;
+  const description = `إعلانات ${category.name_ar} في الكويت من أصحابها مباشرة، بالصور والأسعار. تصفح وتواصل مع البائع مجاناً عبر لُقطة.`;
+  const url = `/category/${category.slug}`;
+  return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, siteName: "لُقطة", locale: "ar_KW", type: "website" } };
 }
 
 export default async function CategoryPage({ params }: Props) {

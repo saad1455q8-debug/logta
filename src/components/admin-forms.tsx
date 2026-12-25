@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useState } from "react";
-import { addBannedTerm, saveArea, saveCategory, saveGovernorate, savePage, saveSettings } from "@/app/actions/admin";
+import { addBannedTerm, saveArea, saveCategory, saveGovernorate, saveLimits, savePage, saveSettings, sendNotice } from "@/app/actions/admin";
 import type { ActionResult, Area, Category, Governorate } from "@/lib/types";
 import { CATEGORY_ICONS } from "./category-icon";
 import { ResultNotice } from "./settings-forms";
@@ -81,6 +81,30 @@ export function SettingsForm({ settings }: { settings: { announcement: string; h
       <Field id="announcement" label="شريط الإعلان أعلى الموقع" hint="اتركه فارغاً لإخفائه."><input id="announcement" name="announcement" maxLength={200} defaultValue={settings.announcement} className="input" /></Field>
       <Field id="hero_title" label="عنوان الصفحة الرئيسية"><input id="hero_title" name="hero_title" required maxLength={100} defaultValue={settings.hero_title} className="input" /></Field>
       <Field id="hero_subtitle" label="النص تحت العنوان"><textarea id="hero_subtitle" name="hero_subtitle" rows={2} maxLength={200} defaultValue={settings.hero_subtitle} className="input" /></Field>
+    </AdminForm>
+  );
+}
+
+export function LimitsForm({ settings }: { settings: Record<"listing_days" | "renew_days" | "notice_days" | "user_storage_mb", number> }) {
+  const input = (name: keyof typeof settings, min: number, max: number) =>
+    <input id={name} name={name} type="number" inputMode="numeric" required min={min} max={max} defaultValue={settings[name]} className="input" />;
+  return (
+    <AdminForm action={saveLimits} submit="حفظ المدد">
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field id="listing_days" label="مدة الإعلان (بالأيام)">{input("listing_days", 2, 365)}</Field>
+        <Field id="renew_days" label="مدة التجديد (بالأيام)">{input("renew_days", 2, 365)}</Field>
+        <Field id="notice_days" label="التنبيه قبل الانتهاء (بالأيام)" hint="وهي أيضاً المدة التي يُسمح فيها بالتجديد المبكر.">{input("notice_days", 1, 30)}</Field>
+        <Field id="user_storage_mb" label="مساحة الصور لكل مستخدم (ميجابايت)">{input("user_storage_mb", 5, 500)}</Field>
+      </div>
+    </AdminForm>
+  );
+}
+
+export function NoticeForm() {
+  return (
+    <AdminForm action={sendNotice} submit="إرسال الإشعار" clearOnSuccess>
+      <Field id="username" label="اسم المستخدم (اختياري)"><input id="username" name="username" maxLength={20} dir="ltr" autoCapitalize="none" className="input text-end sm:max-w-64" /></Field>
+      <Field id="body" label="نص الإشعار"><textarea id="body" name="body" required minLength={3} maxLength={300} rows={3} className="input" /></Field>
     </AdminForm>
   );
 }

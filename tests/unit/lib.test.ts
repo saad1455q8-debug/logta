@@ -4,7 +4,7 @@ vi.hoisted(() => {
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "key";
 });
 import { describeError, GENERIC_ERROR } from "@/lib/errors";
-import { formatAge, formatPrice, thumbUrl } from "@/lib/format";
+import { formatAge, formatPrice, formatRemaining, listingState, thumbUrl } from "@/lib/format";
 import { parseFilters, searchHref } from "@/lib/search";
 import { cleanEmail, email, listingSchema, parseKuwaitPhone, safeNext } from "@/lib/validation";
 
@@ -19,15 +19,34 @@ describe("parseKuwaitPhone", () => {
 
 describe("safeNext", () => {
   it("keeps paths on this site", () => expect(safeNext("/listing/1?x=2")).toBe("/listing/1?x=2"));
-  it.each(["https://evil.com", "//evil.com", "/\\evil.com", "/\t/evil.com", "javascript:alert(1)", undefined, ["/a"]])("replaces %j", (value) => {
+  it.each(["https://evil.com", "//evil.com", "/\\evil.com", "/\t/evil.com", "javascript:alert(1)", undefined, ["/a"],
+    // These only turn into "//evil.com" once the browser resolves the dots.
+    "/.//evil.com", "/x/..//evil.com", "/%2e//evil.com", "/x/%2E%2e//evil.com/a?b=c", "/./\\evil.com", "/login", "/login?next=/login", "/auth/confirm", "http:evil.com", "/ok\n//evil.com"])("replaces %j", (value) => {
     expect(safeNext(value)).toBe("/dashboard");
+  });
+});
+
+describe("listing life", () => {
+  const now = Date.parse("2026-12-25T12:00:00Z");
+  const at = (days: number) => new Date(now + days * 86_400_000).toISOString();
+  it.each([[10, "active"], [3.01, "active"], [3, "expiring"], [0.01, "expiring"], [0, "expired"], [-5, "expired"]])("%s days left is %s", (days, state) => {
+    expect(listingState({ status: "active", expires_at: at(days) }, 3, now)).toBe(state);
+  });
+  it.each(["paused", "sold", "removed"] as const)("%s stays %s whatever the date", (status) => {
+    expect(listingState({ status, expires_at: at(-1) }, 3, now)).toBe(status);
+  });
+  it("says how long is left", () => {
+    expect(formatRemaining(at(0.1), now)).toBe("باقي يوم");
+    expect(formatRemaining(at(2), now)).toBe("باقي يومان");
+    expect(formatRemaining(at(4.5), now)).toBe("باقي 5 أيام");
+    expect(formatRemaining(at(-1), now)).toBe("انتهت المدة");
   });
 });
 
 describe("parseFilters", () => {
   it("ignores bad values", () => {
     expect(parseFilters({ min: "abc", area: "-1", sort: "drop", condition: "x", page: "0", category: "../a" })).toMatchObject({
-      min: null, area: null, sort: "newest", condition: null, page: 1, category: "",
+      min: null, area: null, sort: "best", condition: null, page: 1, category: "",
     });
   });
   it("reads Arabic digits and swaps a reversed price range", () => {

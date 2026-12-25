@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { GENERIC_ERROR } from "@/lib/errors";
+import { showToast } from "@/lib/toast";
 import type { ActionResult } from "@/lib/types";
 
 type Props = {
@@ -23,13 +24,15 @@ export function ActionButton({ action, children, className = "btn btn-outline bt
     startTransition(async () => {
       setError("");
       const result = await action(reason).catch((): ActionResult => ({ ok: false, error: GENERIC_ERROR }));
-      if (result.ok) dialog.current?.close();
-      else setError(result.error);
+      if (result.ok) {
+        dialog.current?.close();
+        if (result.message) showToast(result.message);
+      } else setError(result.error);
     });
 
   return (
     <>
-      <button type="button" disabled={pending} className={className} onClick={() => (confirm ? dialog.current?.showModal() : run())}>{children}</button>
+      <button type="button" disabled={pending} aria-busy={pending} className={className} onClick={() => (confirm ? dialog.current?.showModal() : run())}>{children}</button>
       {error && !confirm && <span role="alert" className="text-sm text-danger">{error}</span>}
       {confirm && (
         <dialog ref={dialog} className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-2xl bg-white p-6 text-start text-navy">

@@ -7,21 +7,31 @@ test.afterAll(cleanUp);
 const tag = () => randomUUID().slice(0, 6);
 
 test("sign up, confirm by email, reset password, delete account", async ({ page }) => {
-  const username = `new_${tag()}`;
-  const email = `${username}@example.com`;
-  await page.goto("/signup?next=/sell");
-  await page.getByLabel("الاسم الظاهر").fill("سالم");
-  await page.getByLabel("اسم المستخدم").fill(username);
+  const email = `new_${tag()}@example.com`;
+  await page.goto("/signup?next=/search?q=كاميرا");
   await page.getByLabel("البريد الإلكتروني").fill(email);
   await page.getByLabel("كلمة المرور").fill("short");
   await page.getByRole("button", { name: "إنشاء الحساب" }).click();
   await expect(page.locator("main").getByRole("alert")).toContainText("8 أحرف");
   await page.getByLabel("كلمة المرور").fill("Passw0rd123");
+  await expect(page.getByLabel("كلمة المرور")).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "إظهار ما كتبت" }).click();
+  await expect(page.getByLabel("كلمة المرور")).toHaveAttribute("type", "text");
   await page.getByRole("button", { name: "إنشاء الحساب" }).click();
   await expect(page.getByRole("heading", { name: "أكّد بريدك" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /إعادة إرسال الرسالة بعد \d+ ثانية/ })).toBeDisabled();
   const link = await emailLink(email);
   await page.goto(link);
-  await expect(page.getByRole("heading", { name: "أهلاً سالم" })).toBeVisible();
+  // Back to where the person was before signing up.
+  await expect(page).toHaveURL(/\/search\?q=/);
+  await page.goto("/dashboard");
+  await expect(page.getByRole("heading", { name: /أهلاً مستخدم \d{4}/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "اختيار الاسم" })).toBeVisible();
+  // The session outlives the tab.
+  const again = await page.context().newPage();
+  await again.goto("/dashboard");
+  await expect(again.getByRole("heading", { name: /أهلاً/ })).toBeVisible();
+  await again.close();
 
   await page.getByLabel("قائمة الحساب").click();
   await page.getByRole("button", { name: "تسجيل الخروج" }).click();
@@ -43,8 +53,8 @@ test("sign up, confirm by email, reset password, delete account", async ({ page 
   await page.getByRole("button", { name: "حذف الحساب" }).click();
   await page.getByRole("button", { name: "حذف حسابي" }).click();
   await page.waitForURL((url) => url.pathname === "/");
-  const { data } = await service.from("profiles").select("id").eq("username", username);
-  expect(data).toEqual([]);
+  const { data } = await service.auth.admin.listUsers({ perPage: 1000 });
+  expect(data.users.some((user) => user.email === email)).toBe(false);
 });
 
 test("post, edit, pause, sell and delete a listing @mobile", async ({ page, browser }) => {
@@ -90,6 +100,7 @@ test("post, edit, pause, sell and delete a listing @mobile", async ({ page, brow
   const visitor = await (await browser.newContext()).newPage();
   await page.goto("/dashboard/listings");
   await page.getByRole("button", { name: "إيقاف" }).click();
+  await expect(page.getByText("أُوقف الإعلان ولم يعد يظهر للناس.")).toBeVisible();
   await expect(page.getByRole("button", { name: "إعادة النشر" })).toBeVisible();
   expect((await visitor.goto(url))?.status()).toBe(404);
   await page.getByRole("button", { name: "إعادة النشر" }).click();

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { SideNav } from "@/components/side-nav";
 import { requireViewer } from "@/lib/auth";
-import { getUnreadCount } from "@/lib/queries";
 
 export const metadata: Metadata = { title: { default: "لوحة التحكم", template: "%s | لُقطة" }, robots: { index: false } };
 
@@ -10,7 +9,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const items = [
     { href: "/dashboard", label: "نظرة عامة" },
     { href: "/dashboard/listings", label: "إعلاناتي" },
-    { href: "/dashboard/messages", label: "المحادثات", count: await getUnreadCount() },
+    { href: "/dashboard/messages", label: "المحادثات", badge: "messages" as const },
+    { href: "/dashboard/notifications", label: "الإشعارات", badge: "notifications" as const },
     { href: "/dashboard/favorites", label: "المفضلة" },
     { href: "/dashboard/settings", label: "الإعدادات" },
   ];

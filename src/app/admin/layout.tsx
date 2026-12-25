@@ -16,6 +16,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/admin/users", label: "المستخدمون" },
     { href: "/admin/categories", label: "الأقسام" },
     { href: "/admin/areas", label: "المحافظات والمناطق" },
+    { href: "/admin/settings", label: "المدد والتنبيهات" },
     { href: "/admin/content", label: "المحتوى" },
     { href: "/admin/log", label: "سجل الإدارة" },
   ];

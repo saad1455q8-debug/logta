@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, List, LogOut, Settings, ShieldCheck, User } from "lucide-react";
+import { Bell, Heart, LayoutDashboard, List, LogOut, Settings, ShieldCheck, User } from "lucide-react";
 import { fullNavigate } from "@/lib/navigate";
 import { createClient } from "@/lib/supabase/client";
 import type { Viewer } from "@/lib/types";
@@ -36,6 +36,8 @@ export function UserMenu({ viewer }: { viewer: Viewer }) {
   const items = [
     { href: "/dashboard", label: "لوحة التحكم", icon: LayoutDashboard },
     { href: "/dashboard/listings", label: "إعلاناتي", icon: List },
+    { href: "/dashboard/notifications", label: "الإشعارات", icon: Bell },
+    { href: "/dashboard/favorites", label: "المفضلة", icon: Heart },
     { href: `/u/${viewer.username}`, label: "ملفي العام", icon: User },
     { href: "/dashboard/settings", label: "الإعدادات", icon: Settings },
     ...(viewer.isAdmin ? [{ href: "/admin", label: "إدارة الموقع", icon: ShieldCheck }] : []),

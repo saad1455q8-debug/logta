@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Heart, MessageCircle, Plus, Search } from "lucide-react";
+import { Bell, Heart, MessageCircle, Plus, Search } from "lucide-react";
 import type { Viewer } from "@/lib/types";
+import { Badge } from "./badges";
 import { Logo } from "./logo";
-import { UnreadBadge } from "./unread-badge";
+import { LoginLink } from "./login-link";
 import { UserMenu } from "./user-menu";
 
-export function Header({ viewer, unread }: { viewer: Viewer | null; unread: number }) {
+export function Header({ viewer }: { viewer: Viewer | null }) {
   const iconLink = "relative grid size-11 place-items-center rounded-xl hover:bg-sage-100";
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-ivory/95 backdrop-blur">
@@ -20,14 +21,17 @@ export function Header({ viewer, unread }: { viewer: Viewer | null; unread: numb
             <>
               <Link href="/dashboard/favorites" aria-label="المفضلة" className={`${iconLink} max-md:hidden`}><Heart className="size-5" /></Link>
               <Link href="/dashboard/messages" aria-label="المحادثات" className={`${iconLink} max-md:hidden`}>
-                <span className="relative"><MessageCircle className="size-5" /><UnreadBadge count={unread} /></span>
+                <span className="relative"><MessageCircle className="size-5" /><Badge of="messages" /></span>
+              </Link>
+              <Link href="/dashboard/notifications" aria-label="الإشعارات" className={iconLink}>
+                <span className="relative"><Bell className="size-5" /><Badge of="notifications" /></span>
               </Link>
               <UserMenu viewer={viewer} />
             </>
           ) : (
             <>
-              <Link href="/login" className="btn hover:bg-sage-100 max-sm:px-3">دخول</Link>
-              <Link href="/signup" className="btn btn-outline max-sm:hidden">إنشاء حساب</Link>
+              <LoginLink to="/login" className="btn hover:bg-sage-100 max-sm:px-3">دخول</LoginLink>
+              <LoginLink to="/signup" className="btn btn-outline max-sm:hidden">إنشاء حساب</LoginLink>
             </>
           )}
           <Link href="/sell" className="btn btn-primary ms-2 max-md:hidden"><Plus className="size-4.5" aria-hidden="true" />أضف إعلان</Link>

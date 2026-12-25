@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { House, MessageCircle, Plus, Search, User } from "lucide-react";
-import { UnreadBadge } from "./unread-badge";
+import { Badge } from "./badges";
 
 const ITEMS = [
   { href: "/", label: "الرئيسية", icon: House },
@@ -13,7 +13,7 @@ const ITEMS = [
   { href: "/dashboard", label: "حسابي", icon: User },
 ];
 
-export function BottomNav({ unread }: { unread: number }) {
+export function BottomNav() {
   const pathname = usePathname();
   const matches = ITEMS.filter(({ href }) => pathname === href || (href !== "/" && pathname.startsWith(`${href}/`)));
   // The longest match wins, so the inbox does not also light up "حسابي".
@@ -26,7 +26,7 @@ export function BottomNav({ unread }: { unread: number }) {
             <Link href={href} aria-current={current === href ? "page" : undefined} className="flex h-full flex-col items-center justify-center gap-1 text-[0.7rem] text-muted aria-[current=page]:font-semibold aria-[current=page]:text-navy">
               <span className={href === "/sell" ? "relative rounded-lg bg-gold p-1 text-navy" : "relative"}>
                 <Icon className="size-5.5" strokeWidth={1.8} aria-hidden="true" />
-                {href === "/dashboard/messages" && <UnreadBadge count={unread} />}
+                {href === "/dashboard/messages" && <Badge of="messages" />}
               </span>
               {label}
             </Link>

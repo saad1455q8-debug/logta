@@ -1,9 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { getViewer } from "@/lib/auth";
 import { describeError } from "@/lib/errors";
-import { thumbPath } from "@/lib/format";
+import { formatDate, thumbPath } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 import { firstIssue, listingSchema, phone, type ListingInput } from "@/lib/validation";
@@ -22,6 +23,17 @@ async function removeFiles(supabase: Client, paths: string[]) {
   if (!paths.length) return;
   const { error } = await supabase.storage.from("listing-images").remove(paths.flatMap((path) => [path, thumbPath(path)]));
   if (error) console.error("Could not remove listing images", error.message);
+}
+
+/** Photos left behind by uploads that never became a listing. The database decides which those are. */
+function removeLeftovers(supabase: Client) {
+  after(async () => {
+    const { data: files } = await supabase.rpc("my_unused_files");
+    for (const bucket of ["listing-images", "avatars"]) {
+      const names = (files ?? []).filter((file) => file.bucket === bucket).map((file) => file.name);
+      if (names.length) await supabase.storage.from(bucket).remove(names);
+    }
+  });
 }
 
 export async function saveListing(input: ListingInput, whatsappPhone: string): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
@@ -57,6 +69,7 @@ export async function saveListing(input: ListingInput, whatsappPhone: string): P
   });
   if (error) return { ok: false, error: describeError(error) };
   await removeFiles(supabase, before.filter((path) => !listing.images.includes(path)));
+  removeLeftovers(supabase);
   revalidatePath("/", "layout");
   return { ok: true, id };
 }
@@ -68,7 +81,15 @@ export async function setListingStatus(id: string, status: "active" | "paused" |
   if (error) return { ok: false, error: describeError(error) };
   if (!data.length) return { ok: false, error: "لا يمكن تعديل هذا الإعلان." };
   revalidatePath("/", "layout");
-  return { ok: true };
+  return { ok: true, message: { active: "الإعلان ظاهر للناس الآن.", paused: "أُوقف الإعلان ولم يعد يظهر للناس.", sold: "مبروك البيع! لم يعد الإعلان يظهر للناس." }[status] };
+}
+
+export async function renewListing(id: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("renew_listing", { p_listing: id });
+  if (error) return { ok: false, error: describeError(error) };
+  revalidatePath("/", "layout");
+  return { ok: true, message: `تم تجديد إعلانك حتى ${formatDate(data)}.` };
 }
 
 export async function deleteListing(id: string): Promise<ActionResult> {
@@ -79,5 +100,5 @@ export async function deleteListing(id: string): Promise<ActionResult> {
   if (!data.length) return { ok: false, error: "لا يمكن حذف هذا الإعلان." };
   await removeFiles(supabase, paths);
   revalidatePath("/", "layout");
-  return { ok: true };
+  return { ok: true, message: "حُذف الإعلان." };
 }

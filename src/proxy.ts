@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/env";
+import { COOKIE_OPTIONS, SUPABASE_KEY, SUPABASE_URL, TURNSTILE_KEY } from "@/lib/env";
 
 function contentSecurityPolicy(nonce: string) {
   const dev = process.env.NODE_ENV === "development";
@@ -12,6 +12,7 @@ function contentSecurityPolicy(nonce: string) {
     `img-src 'self' blob: data: ${SUPABASE_URL}`,
     "font-src 'self'",
     `connect-src 'self' ${SUPABASE_URL} ${SUPABASE_URL.replace(/^http/, "ws")}${dev ? " ws:" : ""}`,
+    ...(TURNSTILE_KEY ? ["frame-src https://challenges.cloudflare.com"] : []),
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -34,6 +35,7 @@ export async function proxy(request: NextRequest) {
 
   let response = respond();
   const supabase = createServerClient(SUPABASE_URL, SUPABASE_KEY, {
+    cookieOptions: COOKIE_OPTIONS,
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll(list, headers) {

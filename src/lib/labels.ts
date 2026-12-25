@@ -1,4 +1,4 @@
-import type { Condition, ListingStatus, ReportReason, ReportStatus } from "./types";
+import type { Condition, ListingState, ReportReason, ReportStatus } from "./types";
 
 export const CONDITIONS: Record<Condition, string> = {
   new: "جديد",
@@ -8,8 +8,10 @@ export const CONDITIONS: Record<Condition, string> = {
   for_parts: "يحتاج إصلاح",
 };
 
-export const STATUSES: Record<ListingStatus, string> = {
+export const STATES: Record<ListingState, string> = {
   active: "نشط",
+  expiring: "قارب على الانتهاء",
+  expired: "منتهي",
   paused: "متوقف",
   sold: "تم البيع",
   removed: "أزالته الإدارة",

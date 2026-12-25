@@ -21,6 +21,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     username: profile.data.username as string,
     displayName: profile.data.display_name,
     avatarPath: profile.data.avatar_path,
+    needsName: /^(user_[0-9a-f]{10}|مستخدم \d{4})$/.test(profile.data.display_name),
     isAdmin: account.data.role === "admin" && !account.data.is_banned,
     isBanned: account.data.is_banned,
     banReason: account.data.ban_reason,

@@ -98,6 +98,8 @@ npx supabase db push
 4. **Authentication → Email**: فعّل Confirm email وSecure password change، واجعل الحد الأدنى لكلمة المرور 8 مع حروف وأرقام.
 5. **SMTP (ضروري قبل الإطلاق)**: بريد Supabase الافتراضي يرسل لأعضاء فريق مشروعك فقط. اربط خدمة مجانية مثل Brevo، ثم انسخ قوالب `supabase/templates` إلى Email Templates.
 
+6. **الدخول بحساب Google (اختياري ومجاني)**: أنشئ OAuth client من نوع Web application في Google Cloud، وضع `https://YOUR-PROJECT.supabase.co/auth/v1/callback` في Authorized redirect URIs، ثم الصق Client ID وClient Secret في Supabase → Authentication → Sign In / Providers → Google. يظهر الزر في الموقع خلال دقيقة تقريباً من تفعيله.
+
 ### 2. الاستضافة
 
 الخطة المجانية في **Vercel للاستخدام الشخصي غير التجاري فقط**. الموقع بلا أرباح الآن، لكنه سوق مخطط له أن يربح، فالأسلم سؤال Vercel أو اختيار بديل. **Netlify Free** بديل عملي: رصيده الشهري له حد ثابت، فيتوقف الموقع عند نفاده ولا يُخصم شيء. راجع شروط الاستخدام التجاري عند التسجيل.

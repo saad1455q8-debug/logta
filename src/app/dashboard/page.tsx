@@ -25,6 +25,12 @@ export default async function DashboardPage() {
   return (
     <>
       <PageTitle title={`أهلاً ${viewer.displayName}`}><Link href="/sell" className="btn btn-primary"><Plus className="size-4.5" aria-hidden="true" />أضف إعلان</Link></PageTitle>
+      {/* Google accounts start with a generated name, so a real name is never made public without asking. */}
+      {viewer.displayName === viewer.username && viewer.username.startsWith("user_") && (
+        <p className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-sage-100 px-4 py-3">
+          اختر الاسم الذي يظهر للناس في إعلاناتك.<Link href="/dashboard/settings" className="btn btn-sm btn-primary">اختيار الاسم</Link>
+        </p>
+      )}
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {stats.map(({ label, value, href }) => (
           <li key={label}><Link href={href} className="panel block h-full p-4 hover:border-navy">

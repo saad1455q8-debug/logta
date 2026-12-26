@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { getT } from "@/lib/i18n/server";
+import { getT, redirectTo } from "@/lib/i18n/server";
 import { NewPasswordForm } from "@/components/auth-forms";
-import { requireViewer } from "@/lib/auth";
+import { provedEmail, requireViewer } from "@/lib/auth";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -9,7 +9,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ResetPasswordPage() {
-  // The emailed link signs the user in first.
+  // The emailed code or link signs the user in first.
   await requireViewer();
+  if (!(await provedEmail())) await redirectTo("/forgot-password");
   return <NewPasswordForm />;
 }

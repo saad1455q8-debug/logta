@@ -6,7 +6,7 @@ vi.hoisted(() => {
 import { describeError, GENERIC_ERROR } from "@/lib/errors";
 import { formatAge, formatPrice, formatRemaining, listingState, thumbUrl } from "@/lib/format";
 import { parseFilters, searchHref } from "@/lib/search";
-import { cleanEmail, email, listingSchema, parseKuwaitPhone, safeNext } from "@/lib/validation";
+import { cleanEmail, email, listingSchema, parseCode, parseKuwaitPhone, safeNext } from "@/lib/validation";
 import { matchesSearch, normalize, SEARCH_GROUPS } from "@/lib/search-words";
 
 describe("parseKuwaitPhone", () => {
@@ -110,4 +110,13 @@ describe("matchesSearch", () => {
     expect(matchesSearch("شنطه", "حقيبة نسائية", "")).toBe(true);
   });
   it("writes every group in the normalised spelling", () => expect(SEARCH_GROUPS.flat().filter((word) => normalize(word) !== word)).toEqual([]));
+});
+
+describe("recovery codes", () => {
+  it("accepts any keyboard and spacing, and only digits", () => {
+    expect(parseCode(" 4820 1593 ")).toBe("48201593");
+    expect(parseCode("٤٨٢٠١٥٩٣")).toBe("48201593");
+    expect(parseCode("482-015")).toBe("482015");
+    for (const wrong of ["", "12345", "12345678901", "4820159a"]) expect(parseCode(wrong)).toBeNull();
+  });
 });

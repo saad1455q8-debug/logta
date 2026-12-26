@@ -36,6 +36,22 @@ export async function photo(name: string, color: string) {
   return { name, mimeType: "image/jpeg", buffer };
 }
 
+/** Reads the code from the newest recovery message, and checks that the message has nothing to press or load. */
+export async function recoveryCode(address: string, not = ""): Promise<string> {
+  let code = "";
+  await expect.poll(async () => {
+    const found = await (await fetch(`${status.MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:${address}`)}`)).json();
+    const newest = found.messages?.find((item: { Subject: string }) => item.Subject.includes("Your LOGTA password code"));
+    if (!newest) return false;
+    const message = await (await fetch(`${status.MAILPIT_URL}/api/v1/message/${newest.ID}`)).json();
+    expect(message.HTML).not.toMatch(/<a\b|<img|https?:|href=|src=|url\(/i);
+    code = />\s*(\d{8})\s*</.exec(message.HTML)?.[1] ?? "";
+    expect(message.Subject).not.toContain(code);
+    return !!code && code !== not;
+  }, { timeout: 10_000 }).toBe(true);
+  return code;
+}
+
 /** Reads the link from the newest message in the local test inbox. */
 export async function emailLink(address: string): Promise<string> {
   let link = "";

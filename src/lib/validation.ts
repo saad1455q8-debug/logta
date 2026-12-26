@@ -3,6 +3,12 @@ import { z } from "zod";
 const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 export const toLatinDigits = (text: string) => text.replace(/[٠-٩]/g, (d) => String(ARABIC_DIGITS.indexOf(d))).replace("٫", ".");
 
+/** An emailed code, whatever keyboard or spacing it was typed with, or null. Supabase allows 6 to 10 digits. */
+export function parseCode(input: string): string | null {
+  const code = toLatinDigits(input).replace(/[\s\u200e\u200f-]/g, "");
+  return /^\d{6,10}$/.test(code) ? code : null;
+}
+
 /** Accepts the ways people write a Kuwaiti mobile and returns 965XXXXXXXX, or null. */
 export function parseKuwaitPhone(input: string): string | null {
   const digits = toLatinDigits(input).replace(/\D/g, "").replace(/^00/, "");

@@ -6,11 +6,11 @@ import { deleteAccount, setAvatar, updateContact, updateProfile } from "@/app/ac
 import { IMAGE_TYPES, ImageError, uploadAvatar } from "@/lib/images";
 import { GENERIC_ERROR } from "@/lib/errors";
 import { fullNavigate } from "@/lib/history";
-import { createClient } from "@/lib/supabase/client";
 import type { ActionResult, Viewer } from "@/lib/types";
 import { ActionButton } from "./action-button";
-import { authMessage } from "./auth-forms";
+import { authMessage, requestRecovery } from "./auth-forms";
 import { Avatar } from "./avatar";
+import { RecoveryCode } from "./recovery-code";
 import { Field, Notice } from "./ui";
 
 export function ResultNotice({ state }: { state: ActionResult | null }) {
@@ -80,18 +80,21 @@ export function ContactForm({ phone, share }: { phone: string; share: boolean })
 
 export function PasswordReset({ email }: { email: string }) {
   const t = useT();
-  const [state, setState] = useState<ActionResult | null>(null);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   async function send() {
     setPending(true);
-    const { error } = await createClient().auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/auth/confirm?next=/reset-password` });
-    setState(error ? { ok: false, error: authMessage(error) } : { ok: true, message: t("أرسلنا رابط تغيير كلمة المرور إلى بريدك.") });
+    const error = await requestRecovery(email);
+    if (error) setError(authMessage(error));
+    else setSent(true);
     setPending(false);
   }
+  if (sent) return <RecoveryCode email={email} />;
   return (
     <div className="space-y-4">
-      <p className="text-muted">{t("نرسل رابط التغيير إلى")} <bdi>{email}</bdi>.</p>
-      <ResultNotice state={state} />
+      <p className="text-muted">{t("نرسل رمز التغيير إلى")} <bdi>{email}</bdi>.</p>
+      {error && <Notice tone="error">{error}</Notice>}
       <button type="button" disabled={pending} onClick={send} className="btn btn-outline">{pending ? t("جارٍ الإرسال…") : t("تغيير كلمة المرور")}</button>
     </div>
   );

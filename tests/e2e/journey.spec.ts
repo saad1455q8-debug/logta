@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
 import { service, sql } from "../local-supabase";
-import { emailLink, photo, signIn, test } from "./helpers";
+import { emailLink, photo, recoveryCode, signIn, test } from "./helpers";
 
 // Two new people, from sign-up to a finished conversation, using nothing but the pages and their mail.
 const run = randomUUID().slice(0, 6);
@@ -61,9 +61,9 @@ test("two people sign up, recover a password, post, talk and see each other's me
   await clearMail(people.buyer.email);
   await buyer.goto("/forgot-password");
   await buyer.getByLabel("البريد الإلكتروني").fill(people.buyer.email);
-  await buyer.getByRole("button", { name: "إرسال الرابط" }).click();
-  await expect(buyer.getByRole("status")).toBeVisible();
-  await buyer.goto(await emailLink(people.buyer.email));
+  await buyer.getByRole("button", { name: "إرسال الرمز" }).click();
+  await buyer.getByLabel("رمز الاستعادة").fill(await recoveryCode(people.buyer.email));
+  await buyer.getByRole("button", { name: "متابعة" }).click();
   await buyer.getByLabel("كلمة المرور الجديدة").fill("Changed456");
   await buyer.getByRole("button", { name: "حفظ كلمة المرور" }).click();
   await buyer.waitForURL("**/dashboard");

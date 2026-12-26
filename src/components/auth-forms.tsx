@@ -2,14 +2,16 @@
 
 import { useT } from "@/lib/i18n/client";
 import { Link } from "@/components/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import type { AuthError } from "@supabase/supabase-js";
 import { TURNSTILE_KEY } from "@/lib/env";
 import { fullNavigate } from "@/lib/history";
+import { recoveringEmail } from "@/lib/recovery";
 import { createClient } from "@/lib/supabase/client";
 import * as rules from "@/lib/validation";
 import { Captcha } from "./captcha";
+import { RecoveryCode } from "./recovery-code";
 import { Field, Notice } from "./ui";
 
 // Auth runs in the browser on purpose: Supabase limits attempts per IP address, and from
@@ -25,7 +27,7 @@ const AUTH_ERRORS: Record<string, string> = {
   user_already_exists: "يوجد حساب بهذا البريد. سجّل الدخول بدلاً من ذلك.",
   email_address_invalid: "تعذر استخدام هذا البريد. جرّب بريداً آخر.",
   captcha_failed: "أكمل خطوة التحقق ثم حاول مرة أخرى.",
-  session_expired: "انتهت صلاحية الرابط. اطلب رابطاً جديداً.",
+  session_expired: "انتهت صلاحية الجلسة. اطلب رمزاً جديداً.",
   signup_disabled: "التسجيل متوقف حالياً.",
 };
 export const authMessage = (error: AuthError) => AUTH_ERRORS[error.code ?? ""]
@@ -39,7 +41,7 @@ const check = (schema: { safeParse: (value: unknown) => { success: boolean; erro
 };
 
 /** Handles a form: cleans the email, passes the bot-check token, and ignores a second press while busy. */
-function useSubmit(run: (values: Record<string, string>, captchaToken: string | undefined) => Promise<string | void>) {
+export function useSubmit(run: (values: Record<string, string>, captchaToken: string | undefined) => Promise<string | void>, guarded = true) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [token, setToken] = useState("");
@@ -53,7 +55,7 @@ function useSubmit(run: (values: Record<string, string>, captchaToken: string | 
       const invalid = check(rules.email, values.email);
       if (invalid) return setError(invalid);
     }
-    if (TURNSTILE_KEY && !token) return setError(AUTH_ERRORS.captcha_failed);
+    if (guarded && TURNSTILE_KEY && !token) return setError(AUTH_ERRORS.captcha_failed);
     setError("");
     setPending(true);
     const message = await run(values, token || undefined).catch(() => "تعذر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.");
@@ -90,7 +92,7 @@ function PasswordField({ isNew, label }: { isNew?: boolean; label?: string }) {
 const RESEND_SECONDS = 60;
 
 /** Sends an email again, at most once a minute. Counts down from the start because one was just sent. */
-function ResendButton({ label, send }: { label: string; send: (captchaToken: string | undefined) => Promise<AuthError | null> }) {
+export function ResendButton({ label, send }: { label: string; send: (captchaToken: string | undefined) => Promise<AuthError | null> }) {
   const t = useT();
   const [left, setLeft] = useState(RESEND_SECONDS);
   const [token, setToken] = useState("");
@@ -237,35 +239,37 @@ export function SignupForm({ next, google }: { next: string; google: boolean }) 
   );
 }
 
+/**
+ * Asks for a recovery message. Supabase reaches the limits on sending, and mail server failures, only for addresses
+ * that have an account. Telling them apart from a sent message would tell strangers who is registered.
+ */
+export async function requestRecovery(email: string, captchaToken?: string) {
+  const { error } = await createClient().auth.resetPasswordForEmail(email, { redirectTo: confirmUrl("/reset-password"), captchaToken });
+  return error && (error.code === "over_email_send_rate_limit" || (error.status ?? 0) >= 500) ? null : error;
+}
+
 export function ForgotPasswordForm() {
   const t = useT();
-  const [sentTo, setSentTo] = useState("");
-  const request = async (email: string, captchaToken: string | undefined) =>
-    (await createClient().auth.resetPasswordForEmail(email, { redirectTo: confirmUrl("/reset-password"), captchaToken })).error;
+  const sentTo = useSyncExternalStore(recoveringEmail.subscribe, recoveringEmail.get, recoveringEmail.getOnServer);
   const { error, pending, onSubmit, captcha } = useSubmit(async ({ email }, captchaToken) => {
-    const error = await request(email, captchaToken);
+    const error = await requestRecovery(email, captchaToken);
     if (error) return authMessage(error);
-    setSentTo(email);
+    recoveringEmail.set(email);
   });
   return (
-    <form onSubmit={onSubmit} className="space-y-5">
+    <div className="space-y-5">
       <h1 className="text-2xl md:text-[1.7rem]">{t("نسيت كلمة المرور؟")}</h1>
-      {sentTo ? (
-        <>
-          <Notice tone="success">{t("إذا كان")} <bdi>{sentTo}</bdi> {t("مسجلاً لدينا فستصلك رسالة فيها رابط تغيير كلمة المرور. راجع مجلد الرسائل غير المرغوبة أيضاً.")}</Notice>
-          <ResendButton label={t("إعادة إرسال الرابط")} send={(captchaToken) => request(sentTo, captchaToken)} />
-        </>
-      ) : (
-        <>
-          <p className="text-muted">{t("اكتب بريدك وسنرسل لك رابطاً لاختيار كلمة مرور جديدة.")}</p>
+      {sentTo ? <RecoveryCode key={sentTo} email={sentTo} onChangeEmail={() => recoveringEmail.set("")} /> : (
+        <form onSubmit={onSubmit} className="space-y-5">
+          <p className="text-muted">{t("اكتب بريدك وسنرسل لك رمزاً لاختيار كلمة مرور جديدة.")}</p>
           <EmailField />
           {error && <Notice tone="error">{error}</Notice>}
           {captcha}
-          <button disabled={pending} className="btn btn-primary w-full">{pending ? t("جارٍ الإرسال…") : t("إرسال الرابط")}</button>
-        </>
+          <button disabled={pending} className="btn btn-primary w-full">{pending ? t("جارٍ الإرسال…") : t("إرسال الرمز")}</button>
+        </form>
       )}
       <Link replace href="/login" className="link inline-block text-sm">{t("العودة لتسجيل الدخول")}</Link>
-    </form>
+    </div>
   );
 }
 

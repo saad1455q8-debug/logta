@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect } from "@playwright/test";
 import { cleanUp, createListing, createUser, makeAdmin, service } from "../local-supabase";
-import { emailLink, photo, signedInPage, signIn, test } from "./helpers";
+import { emailLink, photo, recoveryCode, signedInPage, signIn, test } from "./helpers";
 
 test.afterAll(cleanUp);
 const tag = () => randomUUID().slice(0, 6);
@@ -42,9 +42,9 @@ test("sign up, confirm by email, reset password, delete account", async ({ page 
   await fetch(`http://127.0.0.1:54324/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`, { method: "DELETE" });
   await page.goto("/forgot-password");
   await page.getByLabel("البريد الإلكتروني").fill(email);
-  await page.getByRole("button", { name: "إرسال الرابط" }).click();
-  await expect(page.getByRole("status")).toBeVisible();
-  await page.goto(await emailLink(email));
+  await page.getByRole("button", { name: "إرسال الرمز" }).click();
+  await page.getByLabel("رمز الاستعادة").fill(await recoveryCode(email));
+  await page.getByRole("button", { name: "متابعة" }).click();
   await page.getByLabel("كلمة المرور الجديدة").fill("Changed456");
   await page.getByRole("button", { name: "حفظ كلمة المرور" }).click();
   await page.waitForURL("**/dashboard");

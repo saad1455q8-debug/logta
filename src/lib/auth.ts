@@ -34,6 +34,16 @@ export async function requireViewer(): Promise<Viewer> {
   return (await getViewer()) ?? (await redirectTo(`/login?next=${encodeURIComponent(await getRequestPath())}`));
 }
 
+/**
+ * Whether this session began with an emailed code or link within the last hour. An ordinary session, on a phone left
+ * open for example, is not enough to choose a new password.
+ */
+export async function provedEmail(): Promise<boolean> {
+  const { data } = await (await createClient()).auth.getClaims();
+  const methods = (data?.claims.amr ?? []) as (string | { method: string; timestamp: number })[];
+  return methods.some((entry) => typeof entry === "object" && entry.method === "otp" && Date.now() / 1000 - entry.timestamp < 3600);
+}
+
 /** Answers 404 to everyone else, so the dashboard's existence is not confirmed. The database checks again. */
 export async function requireAdmin(): Promise<Viewer> {
   const viewer = await getViewer();

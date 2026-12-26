@@ -263,11 +263,11 @@
       "secure_password_change": true,
       // If enabled, users will need to provide their current password to change their password, unless
       // they signed in with a one-time password, magic link, or recovery link.
-      // "require_current_password": true,
+      "require_current_password": true,
       // Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
       "max_frequency": "1s",
       // Number of characters used in the email OTP.
-      "otp_length": 6,
+      "otp_length": 8,
       // Number of seconds before the email OTP expires (defaults to 1 hour).
       "otp_expiry": 3600,
 
@@ -284,7 +284,7 @@
 
       "template": {
         "confirmation": { "subject": "تأكيد حسابك في لُقطة", "content_path": "./supabase/templates/confirmation.html" },
-        "recovery": { "subject": "تغيير كلمة مرور لُقطة", "content_path": "./supabase/templates/recovery.html" },
+        "recovery": { "subject": "رمز تغيير كلمة المرور في لُقطة | Your LOGTA password code", "content_path": "./supabase/templates/recovery-code.html" },
         "email_change": { "subject": "تأكيد بريدك الجديد في لُقطة", "content_path": "./supabase/templates/email_change.html" }
       },
 

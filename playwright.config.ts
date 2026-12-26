@@ -7,7 +7,7 @@ export default defineConfig({
   workers: 3,
   fullyParallel: true,
   reporter: "list",
-  use: { baseURL: "http://127.0.0.1:3000", locale: "ar-KW", trace: "retain-on-failure" },
+  use: { baseURL: "http://127.0.0.1:3000", locale: "ar-KW", actionTimeout: 15_000, trace: "retain-on-failure" },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "mobile", use: { ...devices["Pixel 7"] }, grep: /@mobile/ },

@@ -22,5 +22,7 @@ describe("email templates", () => {
     // No pictures or scripts that report an opened message, and nothing about the account itself.
     expect(html).not.toMatch(/<img|<script|src=|@import|url\(/i);
     expect(html).not.toMatch(/{{/);
+    // Hidden text is a habit of spam.
+    expect(html).not.toMatch(/display:\s*none|visibility:\s*hidden|font-size:\s*0/i);
   });
 });

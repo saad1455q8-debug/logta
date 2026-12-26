@@ -21,5 +21,5 @@ export const usePathname = () => stripLocale(useNextPathname());
 export function useRouter() {
   const router = useNextRouter();
   const t = useT();
-  return useMemo(() => ({ ...router, push: (path: string) => router.push(t.path(path)), refresh: () => router.refresh() }), [router, t]);
+  return useMemo(() => ({ ...router, push: (path: string) => router.push(t.path(path)), replace: (path: string) => router.replace(t.path(path)), refresh: () => router.refresh() }), [router, t]);
 }

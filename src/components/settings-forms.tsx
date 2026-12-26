@@ -5,7 +5,7 @@ import { useT } from "@/lib/i18n/client";
 import { deleteAccount, setAvatar, updateContact, updateProfile } from "@/app/actions/account";
 import { IMAGE_TYPES, ImageError, uploadAvatar } from "@/lib/images";
 import { GENERIC_ERROR } from "@/lib/errors";
-import { fullNavigate } from "@/lib/navigate";
+import { fullNavigate } from "@/lib/history";
 import { createClient } from "@/lib/supabase/client";
 import type { ActionResult, Viewer } from "@/lib/types";
 import { ActionButton } from "./action-button";

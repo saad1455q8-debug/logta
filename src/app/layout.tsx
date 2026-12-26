@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import "@fontsource/ibm-plex-sans-arabic/400.css";
 import "@fontsource/ibm-plex-sans-arabic/500.css";
@@ -6,7 +7,8 @@ import "@fontsource/reem-kufi/600.css";
 import "@fontsource-variable/alexandria";
 import "./globals.css";
 import { I18nProvider } from "@/lib/i18n/client";
-import { getDictionary, getT, getTheme } from "@/lib/i18n/server";
+import { getDictionary, getRequestPath, getT, getTheme } from "@/lib/i18n/server";
+import { HistoryTracker } from "@/components/back-button";
 import { BadgesProvider } from "@/components/badges";
 import { BottomNav } from "@/components/bottom-nav";
 import { Feedback } from "@/components/feedback";
@@ -32,12 +34,13 @@ export const viewport: Viewport = { themeColor: "#172A36" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const t = await getT();
-  const [viewer, settings, badges, categories, theme] = await Promise.all([getViewer(), getSettings(), getBadges(), getCategories(), getTheme()]);
+  const [viewer, settings, badges, categories, theme, path] = await Promise.all([getViewer(), getSettings(), getBadges(), getCategories(), getTheme(), getRequestPath()]);
   const announcement = t.pick(settings.announcement, settings.announcement_en);
   return (
     // The visitor may change the theme before React starts.
     <html lang={t.locale} dir={t.locale === "ar" ? "rtl" : "ltr"} data-theme={theme === "system" ? undefined : theme} data-scroll-behavior="smooth" suppressHydrationWarning>
-      <body className="flex min-h-dvh flex-col">
+      {/* The address is for leftWhileLoading() in lib/history.ts. */}
+      <body data-path={path} className="flex min-h-dvh flex-col">
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:p-3">
           {t("انتقل إلى المحتوى")}
         </a>
@@ -52,6 +55,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <main id="main" className="flex-1">{children}</main>
           <Footer categories={categories} />
           <BottomNav />
+          <Suspense><HistoryTracker /></Suspense>
           <Feedback />
         </BadgesProvider></I18nProvider>
       </body>

@@ -7,6 +7,7 @@ import { sellToBuyer } from "@/app/actions/market";
 import { setBlocked } from "@/app/actions/social";
 import { ActionButton } from "@/components/action-button";
 import { Avatar } from "@/components/avatar";
+import { UpLink } from "@/components/back-button";
 import { Chat } from "@/components/chat";
 import { NegotiationStatus } from "@/components/negotiation";
 import { ReportButton } from "@/components/report-button";
@@ -54,7 +55,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
   return (
     <div className="panel flex h-[calc(100dvh-15.5rem)] min-h-96 flex-col overflow-hidden lg:h-[calc(100dvh-9rem)]">
       <header className="flex flex-wrap items-center gap-3 border-b border-line p-3">
-        <Link href="/dashboard/messages" aria-label={t("كل المحادثات")} className="grid size-10 place-items-center rounded-lg hover:bg-tint"><ArrowLeft className="size-5 rtl:rotate-180" /></Link>
+        <UpLink href="/dashboard/messages" aria-label={t("كل المحادثات")} className="grid size-10 place-items-center rounded-lg hover:bg-tint"><ArrowLeft className="size-5 rtl:rotate-180" /></UpLink>
         <Link href={`/u/${other.username}`} aria-label={other.display_name}><Avatar name={other.display_name} path={other.avatar_path} /></Link>
         <div className="min-w-0 flex-1">
           <h1 className="truncate font-sans text-base"><Link href={`/u/${other.username}`}><bdi>{other.display_name}</bdi></Link></h1>

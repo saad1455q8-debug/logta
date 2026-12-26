@@ -9,7 +9,7 @@ export async function Breadcrumb({ category, sub }: { category: Named; sub?: Nam
   return (
     <nav aria-label={t("مسار الصفحة")} className="mb-4 text-sm text-muted">
       <Link href="/" className="hover:text-ink">{t("الرئيسية")}</Link> <span aria-hidden="true">/</span>{" "}
-      <Link href={`/category/${category.slug}`} className="hover:text-ink">{t.label(category)}</Link>
+      <Link href={`/category/${category.slug}`} data-parent={`/category/${category.slug}`} className="hover:text-ink">{t.label(category)}</Link>
       {sub && <> <span aria-hidden="true">/</span> <Link href={`/search?category=${category.slug}&sub=${sub.slug}`} className="hover:text-ink">{t.label(sub)}</Link></>}
     </nav>
   );

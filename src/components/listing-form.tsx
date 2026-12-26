@@ -7,6 +7,7 @@ import { saveListing } from "@/app/actions/listings";
 import { fieldsFor } from "@/lib/attributes";
 import { readDraftPhotos, saveDraftPhotos } from "@/lib/draft-photos";
 import { GENERIC_ERROR } from "@/lib/errors";
+import { returnTo } from "@/lib/history";
 import { ImageError, uploadPhoto } from "@/lib/images";
 import { CONDITIONS } from "@/lib/labels";
 import { showToast } from "@/lib/toast";
@@ -188,7 +189,7 @@ export function ListingForm({ userId, categories, subcategories, fields, governo
       if (result.ok) {
         if (isNew) writeDraft(userId, null);
         showToast(isNew ? t("نُشر إعلانك.") : t("حُفظت التعديلات."));
-        return router.push(`/listing/${result.id}`);
+        return returnTo(router, `/listing/${result.id}`);
       }
       setFailure(result.error);
     } catch (reason) {

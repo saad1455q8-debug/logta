@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import type { AuthError } from "@supabase/supabase-js";
 import { TURNSTILE_KEY } from "@/lib/env";
-import { fullNavigate } from "@/lib/navigate";
+import { fullNavigate } from "@/lib/history";
 import { createClient } from "@/lib/supabase/client";
 import * as rules from "@/lib/validation";
 import { Captcha } from "./captcha";
@@ -139,8 +139,9 @@ function GoogleButton({ next }: { next: string }) {
   async function start() {
     setError("");
     setPending(true);
-    const { error } = await createClient().auth.signInWithOAuth({ provider: "google", options: { redirectTo: confirmUrl(next) } });
-    if (!error) return; // The browser is on its way to Google.
+    const { data, error } = await createClient().auth.signInWithOAuth({ provider: "google", options: { redirectTo: confirmUrl(next), skipBrowserRedirect: true } });
+    // Google takes the place of the sign-in page, so "back" does not end up here once signed in.
+    if (!error) return window.location.replace(data.url!);
     setError(authMessage(error));
     setPending(false);
   }
@@ -187,8 +188,8 @@ export function LoginForm({ next, problem, google }: { next: string; problem?: s
       {captcha}
       <button disabled={pending} className="btn btn-primary w-full">{pending ? t("جارٍ الدخول…") : t("دخول")}</button>
       <div className="flex flex-wrap justify-between gap-2 text-sm">
-        <Link href="/forgot-password" className="link">{t("نسيت كلمة المرور؟")}</Link>
-        <Link href={`/signup?next=${encodeURIComponent(next)}`} className="link">{t("إنشاء حساب جديد")}</Link>
+        <Link replace href="/forgot-password" className="link">{t("نسيت كلمة المرور؟")}</Link>
+        <Link replace href={`/signup?next=${encodeURIComponent(next)}`} className="link">{t("إنشاء حساب جديد")}</Link>
       </div>
     </form>
   );
@@ -216,7 +217,7 @@ export function SignupForm({ next, google }: { next: string; google: boolean }) 
         <p>{t("أرسلنا رابط التأكيد إلى")} <bdi className="font-medium">{sentTo}</bdi>{t(". افتح الرسالة واضغط الزر لتفعيل حسابك.")}</p>
         <Notice tone="info">{t("لم تجد الرسالة؟ افتح مجلد")} <strong>{t("الرسائل غير المرغوبة (Spam)")}</strong>{t("، واضغط «ليست غير مرغوبة» لتصلك رسائلنا لاحقاً.")}</Notice>
         <ResendButton label={t("إعادة إرسال الرسالة")} send={resendConfirmation(sentTo, next)} />
-        <p className="text-sm text-muted">{t("إذا كان لديك حساب بهذا البريد فلن تصلك رسالة تأكيد.")} <Link href={`/login?next=${encodeURIComponent(next)}`} className="link">{t("سجّل الدخول")}</Link></p>
+        <p className="text-sm text-muted">{t("إذا كان لديك حساب بهذا البريد فلن تصلك رسالة تأكيد.")} <Link replace href={`/login?next=${encodeURIComponent(next)}`} className="link">{t("سجّل الدخول")}</Link></p>
         <button type="button" onClick={() => setSentTo("")} className="link text-sm">{t("تغيير البريد")}</button>
       </div>
     );
@@ -231,7 +232,7 @@ export function SignupForm({ next, google }: { next: string; google: boolean }) 
       {captcha}
       <button disabled={pending} className="btn btn-primary w-full">{pending ? t("جارٍ إنشاء الحساب…") : t("إنشاء الحساب")}</button>
       <p className="text-sm text-muted">{t("بإنشاء الحساب أنت توافق على")} <Link href="/p/terms" className="link">{t("الشروط")}</Link> {t("و")}<Link href="/p/privacy" className="link">{t("سياسة الخصوصية")}</Link>.</p>
-      <p className="text-sm">{t("لديك حساب؟")} <Link href={`/login?next=${encodeURIComponent(next)}`} className="link">{t("سجّل الدخول")}</Link></p>
+      <p className="text-sm">{t("لديك حساب؟")} <Link replace href={`/login?next=${encodeURIComponent(next)}`} className="link">{t("سجّل الدخول")}</Link></p>
     </form>
   );
 }
@@ -263,7 +264,7 @@ export function ForgotPasswordForm() {
           <button disabled={pending} className="btn btn-primary w-full">{pending ? t("جارٍ الإرسال…") : t("إرسال الرابط")}</button>
         </>
       )}
-      <Link href="/login" className="link inline-block text-sm">{t("العودة لتسجيل الدخول")}</Link>
+      <Link replace href="/login" className="link inline-block text-sm">{t("العودة لتسجيل الدخول")}</Link>
     </form>
   );
 }

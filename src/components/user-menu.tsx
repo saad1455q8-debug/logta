@@ -4,7 +4,7 @@ import { usePathname, useT } from "@/lib/i18n/client";
 import { Link } from "@/components/link";
 import { useEffect, useRef } from "react";
 import { Bell, HandCoins, Heart, LayoutDashboard, List, LogOut, Settings, ShieldCheck, User } from "lucide-react";
-import { fullNavigate } from "@/lib/navigate";
+import { fullNavigate } from "@/lib/history";
 import { createClient } from "@/lib/supabase/client";
 import type { Viewer } from "@/lib/types";
 import { Avatar } from "./avatar";

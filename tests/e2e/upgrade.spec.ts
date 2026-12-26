@@ -41,6 +41,7 @@ test("explains login problems and returns to the same page @mobile", async ({ pa
   await page.getByLabel("كلمة المرور").fill(PASSWORD);
   await page.getByRole("button", { name: "دخول", exact: true }).click();
   await page.waitForURL("**/search?q=abc&sort=price_asc");
+  await expect(page.locator("header details")).toBeVisible();
   await page.goto("/login?next=/.//evil.com");
   await expect(page).toHaveURL(/127\.0\.0\.1:3000\/dashboard$/);
 });

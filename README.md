@@ -56,7 +56,7 @@ npm run dev                 # http://127.0.0.1:3000
 
 ```
 supabase/migrations/   الجداول، ثم الصلاحيات (RLS)، ثم الدوال، ثم بيانات الإطلاق
-supabase/templates/    رسائل البريد العربية
+supabase/templates/    رسائل البريد بالعربي والإنجليزي
 src/proxy.ts           تجديد الجلسة وسياسة أمان المحتوى (CSP)
 src/app/               الصفحات: (auth) الحسابات، dashboard المستخدم، admin الإدارة
 src/app/actions/       العمليات التي تنفذ على الخادم

@@ -283,9 +283,9 @@
       // },
 
       "template": {
-        "confirmation": { "subject": "تأكيد حسابك في لُقطة", "content_path": "./supabase/templates/confirmation.html" },
-        "recovery": { "subject": "تغيير كلمة مرور لُقطة", "content_path": "./supabase/templates/recovery.html" },
-        "email_change": { "subject": "تأكيد بريدك الجديد في لُقطة", "content_path": "./supabase/templates/email_change.html" }
+        "confirmation": { "subject": "أكّد بريدك في لُقطة | Confirm your LOGTA email", "content_path": "./supabase/templates/confirmation.html" },
+        "recovery": { "subject": "تغيير كلمة المرور في لُقطة | Change your LOGTA password", "content_path": "./supabase/templates/recovery.html" },
+        "email_change": { "subject": "أكّد تغيير بريدك في لُقطة | Confirm your LOGTA email change", "content_path": "./supabase/templates/email_change.html" }
       },
 
       // Uncomment to customize email template

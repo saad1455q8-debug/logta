@@ -928,5 +928,6 @@ const en: Readonly<Record<string, string>> = {
   "يمكنك إخفاء قسم فرعي أو إضافة غيره. الإعلانات الموجودة فيه لا تتأثر.": "You can hide a subcategory or add others. Listings already in it are not affected.",
   "يمكنك حفظ 10 عمليات بحث. احذف واحدة ثم حاول مرة أخرى.": "You can save 10 searches. Delete one and try again.",
   "هلا! نجرب موقع لُقطة، سوق كويتي للأغراض المستعملة، قبل إطلاقه. نحتاج رأيك: ادخل الرابط واتبع الخطوات، تأخذ حوالي 10 دقائق.\n{0}": "Hi! We are trying out LOGTA, a Kuwaiti marketplace for used items, before launch, and would like your opinion. Open the link and follow the steps. It takes about 10 minutes.\n{0}",
+  "أكّد بريدك الإلكتروني أولاً لتتمكن من نشر إعلان.": "Confirm your email first to post a listing.",
 };
 export default en;

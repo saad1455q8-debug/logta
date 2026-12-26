@@ -12,10 +12,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const ACTIONS: Record<string, string> = {
   ban_user: "حظر مستخدم", unban_user: "إلغاء حظر مستخدم", remove_listing: "إزالة إعلان", restore_listing: "استعادة إعلان",
-  delete_listing: "حذف إعلان", feature_listing: "تعديل تمييز إعلان", close_report: "إغلاق بلاغ", send_notice: "إرسال إشعار", insert: "إضافة", update: "تعديل", delete: "حذف",
+  delete_listing: "حذف إعلان", feature_listing: "تعديل تمييز إعلان", close_report: "إغلاق بلاغ", send_notice: "إرسال إشعار", hide_review: "إخفاء تقييم", show_review: "إظهار تقييم", insert: "إضافة", update: "تعديل", delete: "حذف",
 };
 const TABLES: Record<string, string> = {
-  categories: "قسم", governorates: "محافظة", areas: "منطقة", banned_terms: "عبارة ممنوعة", site_pages: "صفحة", site_settings: "إعدادات الموقع", plans: "خطة", demo_listings: "إعلان تجريبي",
+  categories: "قسم", subcategories: "قسم فرعي", governorates: "محافظة", areas: "منطقة", banned_terms: "عبارة ممنوعة", site_pages: "صفحة", site_settings: "إعدادات الموقع", plans: "خطة", demo_listings: "إعلان تجريبي",
 };
 
 export default async function AdminLogPage() {

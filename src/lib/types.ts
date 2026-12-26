@@ -7,6 +7,14 @@ export type ReportReason = Database["public"]["Enums"]["report_reason"];
 export type ReportStatus = Database["public"]["Enums"]["report_status"];
 
 export type Category = Tables["categories"]["Row"];
+export type Subcategory = Tables["subcategories"]["Row"];
+export type FieldOption = { value: string; ar: string; en: string };
+export type CategoryField = Omit<Tables["category_fields"]["Row"], "options" | "kind"> & { kind: "choice" | "number"; options: FieldOption[] };
+export type Attributes = Record<string, string | number>;
+export type FieldFilters = Record<string, string | { min?: number; max?: number }>;
+export type Offer = Tables["offers"]["Row"];
+export type OfferStatus = Database["public"]["Enums"]["offer_status"];
+export type Deal = Tables["deals"]["Row"];
 export type Governorate = Tables["governorates"]["Row"];
 export type Area = Tables["areas"]["Row"];
 export type Demo = Tables["demo_listings"]["Row"];
@@ -19,7 +27,7 @@ type NullableCardColumn = "condition" | "cover_path" | "featured_until" | "remov
 /** The stored status, with "active" split by how much of the listing's life is left. */
 export type ListingState = ListingStatus | "expiring" | "expired";
 export type ListingCard = {
-  [K in keyof CardRow]: K extends "state" ? ListingState : K extends NullableCardColumn ? CardRow[K] : NonNullable<CardRow[K]>;
+  [K in keyof CardRow]: K extends "state" ? ListingState : K extends "attributes" ? Attributes : K extends NullableCardColumn ? CardRow[K] : NonNullable<CardRow[K]>;
 };
 
 export type Viewer = {

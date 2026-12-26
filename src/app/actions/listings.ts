@@ -67,6 +67,8 @@ export async function saveListing(input: ListingInput, whatsappPhone: string): P
     p_area: listing.areaId,
     p_whatsapp: listing.allowWhatsapp,
     p_images: listing.images,
+    p_subcategory: listing.subcategoryId ?? undefined,
+    p_attributes: listing.attributes,
   });
   if (error) return { ok: false, error: describeError(error) };
   await removeFiles(supabase, before.filter((path) => !listing.images.includes(path)));

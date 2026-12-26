@@ -3,18 +3,24 @@
 import { useState, useTransition } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { useRouter, useT } from "@/lib/i18n/client";
+import { fieldsFor } from "@/lib/attributes";
 import { CONDITIONS } from "@/lib/labels";
 import { parseFilters, searchHref, SORTS, type SearchFilters } from "@/lib/search";
-import type { Area, Category, Governorate } from "@/lib/types";
+import type { Area, Category, CategoryField, Governorate, Subcategory } from "@/lib/types";
 
-type Props = { filters: SearchFilters; categories: Category[]; governorates: Governorate[]; areas: Area[] };
+type Props = { filters: SearchFilters; categories: Category[]; subcategories: Subcategory[]; fields: CategoryField[]; governorates: Governorate[]; areas: Area[] };
 
-export function Filters({ filters, categories, governorates, areas }: Props) {
+export function Filters({ filters, categories, subcategories, fields, governorates, areas }: Props) {
   const t = useT();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
   const [governorate, setGovernorate] = useState(filters.governorate);
+  const [slug, setSlug] = useState(filters.category);
+  const [sub, setSub] = useState(filters.sub);
+  const category = categories.find((c) => c.slug === slug);
+  const subs = subcategories.filter((s) => s.category_id === category?.id);
+  const details = category ? fieldsFor(fields, category.id, sub) : [];
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -23,7 +29,7 @@ export function Filters({ filters, categories, governorates, areas }: Props) {
     startTransition(() => router.push(searchHref(parseFilters(values))));
   }
 
-  const active = [filters.category, filters.governorate, filters.min, filters.max, filters.condition].filter((v) => v !== null && v !== "").length;
+  const active = [filters.category, filters.sub, filters.governorate, filters.min, filters.max, filters.condition].filter((v) => v !== null && v !== "").length + Object.keys(filters.fields).length;
   const label = "mb-1.5 block text-sm font-medium";
 
   return (
@@ -39,11 +45,45 @@ export function Filters({ filters, categories, governorates, areas }: Props) {
       </div>
       <div id="filters" className={`grid gap-4 sm:grid-cols-2 lg:grid-cols-1 ${open ? "" : "max-lg:hidden"}`}>
         <label><span className={label}>{t("القسم")}</span>
-          <select name="category" defaultValue={filters.category} className="input">
+          <select name="category" value={slug} onChange={(e) => { setSlug(e.target.value); setSub(""); }} className="input">
             <option value="">{t("كل الأقسام")}</option>
             {categories.map((c) => <option key={c.id} value={c.slug}>{t.label(c)}</option>)}
           </select>
         </label>
+        {subs.length > 0 && (
+          <label><span className={label}>{t("القسم الفرعي")}</span>
+            <select name="sub" value={sub} onChange={(e) => setSub(e.target.value)} className="input">
+              <option value="">{t("الكل")}</option>
+              {subs.map((s) => <option key={s.id} value={s.slug}>{t.label(s)}</option>)}
+            </select>
+          </label>
+        )}
+        {details.map((field) => {
+          const name = `f_${field.key}`;
+          const text = t.pick(field.label_ar, field.label_en);
+          const chosen = slug === filters.category ? filters.fields[field.key] : undefined;
+          const unit = t.pick(field.unit_ar, field.unit_en);
+          if (field.kind === "choice") {
+            return (
+              <label key={field.id}><span className={label}>{text}</span>
+                <select name={name} defaultValue={typeof chosen === "string" ? chosen : ""} className="input">
+                  <option value="">{t("الكل")}</option>
+                  {field.options.map((o) => <option key={o.value} value={o.value}>{t.pick(o.ar, o.en)}</option>)}
+                </select>
+              </label>
+            );
+          }
+          const range = typeof chosen === "object" ? chosen : {};
+          return (
+            <fieldset key={field.id}>
+              <legend className={label}>{unit ? `${text} (${unit})` : text}</legend>
+              <div className="flex gap-2">
+                <input name={`${name}_min`} inputMode="numeric" aria-label={t("{0} من", text)} placeholder={t("من")} defaultValue={range.min ?? ""} className="input" />
+                <input name={`${name}_max`} inputMode="numeric" aria-label={t("{0} إلى", text)} placeholder={t("إلى")} defaultValue={range.max ?? ""} className="input" />
+              </div>
+            </fieldset>
+          );
+        })}
         <label><span className={label}>{t("المحافظة")}</span>
           <select name="governorate" defaultValue={filters.governorate ?? ""} onChange={(e) => setGovernorate(Number(e.target.value) || null)} className="input">
             <option value="">{t("كل المحافظات")}</option>
@@ -63,12 +103,14 @@ export function Filters({ filters, categories, governorates, areas }: Props) {
             <input name="max" inputMode="decimal" aria-label={t("السعر إلى")} placeholder={t("إلى")} defaultValue={filters.max ?? ""} className="input" />
           </div>
         </fieldset>
-        <label><span className={label}>{t("الحالة")}</span>
-          <select name="condition" defaultValue={filters.condition ?? ""} className="input">
-            <option value="">{t("كل الحالات")}</option>
-            {Object.entries(CONDITIONS).map(([key, text]) => <option key={key} value={key}>{t(text)}</option>)}
-          </select>
-        </label>
+        {(category?.requires_condition ?? true) && (
+          <label><span className={label}>{t("الحالة")}</span>
+            <select name="condition" defaultValue={filters.condition ?? ""} className="input">
+              <option value="">{t("كل الحالات")}</option>
+              {Object.entries(CONDITIONS).map(([key, text]) => <option key={key} value={key}>{t(text)}</option>)}
+            </select>
+          </label>
+        )}
         <label><span className={label}>{t("الترتيب")}</span>
           <select name="sort" defaultValue={filters.sort} className="input">
             {Object.entries(SORTS).map(([key, text]) => <option key={key} value={key}>{t(text)}</option>)}

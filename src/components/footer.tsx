@@ -8,8 +8,8 @@ export async function Footer({ categories }: { categories: Category[] }) {
   const t = await getT();
   const columns = [
     { title: t("الأقسام"), links: categories.map((category) => [`/category/${category.slug}`, t.label(category)]) },
-    { title: t("لُقطة"), links: [["/p/about", t("عن لُقطة")], ["/search", t("كل الإعلانات")], ["/sell", t("أضف إعلانك مجاناً")]] },
-    { title: t("المساعدة"), links: [["/p/safety", t("نصائح الأمان")], ["/p/terms", t("شروط الاستخدام")], ["/p/privacy", t("سياسة الخصوصية")], ["/credits", t("مصادر الصور")]] },
+    { title: t("لُقطة"), links: [["/p/about", t("عن لُقطة")], ["/today", t("لقطات اليوم")], ["/search", t("كل الإعلانات")], ["/sell", t("أضف إعلانك مجاناً")]] },
+    { title: t("المساعدة"), links: [["/p/safety", t("نصائح الأمان")], ["/p/terms", t("شروط الاستخدام")], ["/p/privacy", t("سياسة الخصوصية")], ["/feedback", t("شاركنا رأيك")], ["/credits", t("مصادر الصور")]] },
   ];
   return (
     <footer className="mt-20 bg-navy pb-20 text-ivory md:pb-0">

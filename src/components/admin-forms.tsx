@@ -2,9 +2,9 @@
 
 import { startTransition, useActionState, useState } from "react";
 import { useT } from "@/lib/i18n/client";
-import { addBannedTerm, saveArea, saveCategory, saveDemo, saveGovernorate, saveLimits, savePage, saveSettings, sendNotice } from "@/app/actions/admin";
+import { addBannedTerm, saveArea, saveCategory, saveDemo, saveGovernorate, saveLimits, savePage, saveSettings, saveSubcategory, sendNotice } from "@/app/actions/admin";
 import { CONDITIONS } from "@/lib/labels";
-import type { ActionResult, Area, Category, Demo, Governorate } from "@/lib/types";
+import type { ActionResult, Area, Category, Demo, Governorate, Subcategory } from "@/lib/types";
 import { CATEGORY_ICONS } from "./category-icon";
 import { ResultNotice } from "./settings-forms";
 import { Field } from "./ui";
@@ -61,6 +61,20 @@ export function CategoryForm({ category }: { category?: Category }) {
         <Field id={`${id}-order`} label={t("الترتيب")}><input id={`${id}-order`} name="sort_order" type="number" min={0} max={999} required defaultValue={category?.sort_order ?? 10} className="input" /></Field>
       </div>
       <div className="flex flex-wrap gap-x-8"><Check name="is_active" label={t("ظاهر في الموقع")} checked={category?.is_active ?? true} /><Check name="requires_condition" label={t("يطلب حالة الغرض")} checked={category?.requires_condition ?? true} /></div>
+    </AdminForm>
+  );
+}
+
+export function SubcategoryForm({ categoryId, subcategory }: { categoryId: number; subcategory?: Subcategory }) {
+  const t = useT();
+  return (
+    <AdminForm action={saveSubcategory} submit={subcategory ? t("حفظ") : t("إضافة")} clearOnSuccess={!subcategory} className="flex flex-wrap items-center gap-3">
+      <input type="hidden" name="category_id" value={categoryId} />
+      {subcategory && <input type="hidden" name="id" value={subcategory.id} />}
+      <input name="name_ar" required maxLength={60} defaultValue={subcategory?.name_ar} aria-label={t("اسم القسم الفرعي")} placeholder={t("اسم القسم الفرعي")} className="input max-w-44" />
+      <input name="name_en" maxLength={60} dir="ltr" defaultValue={subcategory?.name_en} aria-label={t("الاسم بالإنجليزية")} placeholder="English name" className="input max-w-44" />
+      <input name="slug" required maxLength={40} dir="ltr" defaultValue={subcategory?.slug} aria-label={t("الرابط بالإنجليزية")} placeholder="link-name" className="input max-w-36" />
+      <Check name="is_active" label={t("ظاهر")} checked={subcategory?.is_active ?? true} />
     </AdminForm>
   );
 }

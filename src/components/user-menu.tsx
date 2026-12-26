@@ -3,7 +3,7 @@
 import { usePathname, useT } from "@/lib/i18n/client";
 import { Link } from "@/components/link";
 import { useEffect, useRef } from "react";
-import { Bell, Heart, LayoutDashboard, List, LogOut, Settings, ShieldCheck, User } from "lucide-react";
+import { Bell, HandCoins, Heart, LayoutDashboard, List, LogOut, Settings, ShieldCheck, User } from "lucide-react";
 import { fullNavigate } from "@/lib/navigate";
 import { createClient } from "@/lib/supabase/client";
 import type { Viewer } from "@/lib/types";
@@ -38,6 +38,7 @@ export function UserMenu({ viewer }: { viewer: Viewer }) {
   const items = [
     { href: "/dashboard", label: t("لوحة التحكم"), icon: LayoutDashboard },
     { href: "/dashboard/listings", label: t("إعلاناتي"), icon: List },
+    { href: "/dashboard/offers", label: t("السوم والتعاملات"), icon: HandCoins },
     { href: "/dashboard/notifications", label: t("الإشعارات"), icon: Bell },
     { href: "/dashboard/favorites", label: t("المفضلة"), icon: Heart },
     { href: `/u/${viewer.username}`, label: t("ملفي العام"), icon: User },

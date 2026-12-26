@@ -57,6 +57,12 @@ export async function closeReport(reportId: number, status: "resolved" | "dismis
   return finish(error);
 }
 
+export async function setReviewHidden(reviewId: number, hidden: boolean): Promise<ActionResult> {
+  await requireAdmin();
+  const supabase = await createClient();
+  return finish((await supabase.rpc("admin_set_review_hidden", { p_review: reviewId, p_hidden: hidden })).error, hidden ? "أُخفي التقييم." : "ظهر التقييم.");
+}
+
 const name = z.string().trim().min(2, "اكتب اسماً من حرفين على الأقل").max(60, "الاسم أطول من 60 حرفاً");
 const english = z.string().trim().max(60, "الاسم أطول من 60 حرفاً").default("");
 const checkbox = z.literal("on").optional().transform(Boolean);
@@ -89,6 +95,35 @@ export async function deleteCategory(id: number): Promise<ActionResult> {
   await requireAdmin();
   const supabase = await createClient();
   return finish((await supabase.from("categories").delete().eq("id", id)).error);
+}
+
+const subcategorySchema = z.object({
+  id: optionalId, category_id: z.coerce.number().int().positive(), name_ar: name, name_en: english, is_active: checkbox,
+  slug: z.string().trim().regex(/^[a-z0-9-]{2,40}$/, "الرابط بأحرف إنجليزية صغيرة وأرقام و - فقط"),
+});
+
+export async function saveSubcategory(_: ActionResult | null, form: FormData): Promise<ActionResult> {
+  await requireAdmin();
+  const parsed = subcategorySchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
+  const { id, ...values } = parsed.data;
+  const supabase = await createClient();
+  const { error } = id
+    ? await supabase.from("subcategories").update(values).eq("id", id)
+    : await supabase.from("subcategories").insert({ ...values, sort_order: 50 });
+  return finish(error, "حُفظ القسم الفرعي.");
+}
+
+export async function setFeedbackDone(id: number, done: boolean): Promise<ActionResult> {
+  await requireAdmin();
+  const supabase = await createClient();
+  return finish((await supabase.from("feedback").update({ is_done: done }).eq("id", id)).error);
+}
+
+export async function setBetaOpen(open: boolean): Promise<ActionResult> {
+  await requireAdmin();
+  const supabase = await createClient();
+  return finish((await supabase.from("site_settings").update({ beta_open: open }).eq("id", true)).error, open ? "بدأ الإطلاق التجريبي." : "انتهى الإطلاق التجريبي.");
 }
 
 const governorateSchema = z.object({ id: optionalId, name_ar: name, name_en: english, is_active: checkbox });

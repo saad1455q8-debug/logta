@@ -21,7 +21,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return Object.values(languages).map((url) => ({ url, lastModified, alternates: { languages } }));
   };
   return [
-    ...["", "/p/about", "/p/safety", "/p/terms", "/p/privacy"].flatMap((path) => both(path)),
+    ...["", "/today", "/p/about", "/p/safety", "/p/terms", "/p/privacy"].flatMap((path) => both(path)),
     ...categories.flatMap(({ slug }) => both(`/category/${slug}`)),
     ...unwrap(listings).flatMap(({ id, updated_at }) => both(`/listing/${id}`, updated_at)),
   ];

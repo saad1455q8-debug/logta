@@ -16,6 +16,8 @@ export const getDemos = cache(async () =>
 export type DemoListing = Awaited<ReturnType<typeof getDemos>>[number];
 
 export function matchDemos(demos: DemoListing[], filters: SearchFilters) {
+  // Examples carry no subcategory or details, so they cannot claim to match one.
+  if (filters.sub || Object.keys(filters.fields).length) return [];
   const found = demos.filter((demo) => {
     const { area, category, price } = demo;
     if (filters.category && category.slug !== filters.category) return false;

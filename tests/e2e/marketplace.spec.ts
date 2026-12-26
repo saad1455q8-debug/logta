@@ -70,7 +70,8 @@ test("post, edit, pause, sell and delete a listing @mobile", async ({ page, brow
   await expect(page.getByRole("img", { name: "الصورة 2" })).toBeVisible();
   await page.getByRole("button", { name: "اجعل الصورة 2 الرئيسية" }).click();
   await page.getByLabel("العنوان").fill(title);
-  await page.getByLabel("القسم").selectOption({ label: "الأثاث والمنزل" });
+  await page.getByLabel("القسم", { exact: true }).selectOption({ label: "الأثاث والمنزل" });
+  await page.getByLabel("القسم الفرعي").selectOption({ label: "أخرى" });
   await page.getByLabel("الحالة").selectOption("good");
   await page.getByLabel("السعر بالدينار الكويتي").fill("٤٥٫٥");
   await page.getByLabel("الوصف").fill("طاولة طعام لستة أشخاص بحالة جيدة");

@@ -82,6 +82,7 @@ test("two people sign up, recover a password, post, talk and see each other's me
   await expect(seller.getByRole("img", { name: "الصورة 1" })).toBeVisible();
   await seller.getByLabel("العنوان").fill(title);
   await seller.getByLabel("القسم", { exact: true }).selectOption({ label: "الإلكترونيات والجوالات" });
+  await seller.getByLabel("القسم الفرعي").selectOption({ label: "أخرى" });
   await seller.getByLabel("الحالة").selectOption("good");
   await seller.getByLabel("السعر بالدينار الكويتي").fill("80");
   await seller.getByLabel("الوصف").fill("كاميرا نظيفة مع الشاحن والحقيبة");

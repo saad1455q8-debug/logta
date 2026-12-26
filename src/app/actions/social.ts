@@ -52,7 +52,7 @@ export async function sendReport(_: ActionResult | null, form: FormData): Promis
   const { target, id, reason, details } = parsed.data;
   const supabase = await createClient();
   const { error } = await supabase.from("reports").insert({
-    ...(target === "listing" ? { listing_id: id } : { reported_user_id: id }), reason, details,
+    ...(target === "listing" ? { listing_id: id } : target === "review" ? { review_id: Number(id) } : { reported_user_id: id }), reason, details,
   });
   if (error?.code === "23505") return { ok: false, error: "أرسلت بلاغاً من قبل، وهو قيد المراجعة." };
   if (error) return { ok: false, error: describeError(error) };

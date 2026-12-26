@@ -1,4 +1,4 @@
-import type { Condition, ListingState, ReportReason, ReportStatus } from "./types";
+import type { Condition, ListingState, OfferStatus, ReportReason, ReportStatus } from "./types";
 
 export const CONDITIONS: Record<Condition, string> = {
   new: "جديد",
@@ -30,4 +30,14 @@ export const REPORT_STATUSES: Record<ReportStatus, string> = {
   open: "مفتوح",
   resolved: "تمت المعالجة",
   dismissed: "مرفوض",
+};
+
+export const OFFER_STATES: Record<OfferStatus, string> = {
+  pending: "بانتظار الرد",
+  accepted: "مقبول",
+  rejected: "مرفوض",
+  countered: "رُدّ عليه بعرض",
+  withdrawn: "سُحب",
+  cancelled: "أُلغي",
+  expired: "انتهت مدته",
 };

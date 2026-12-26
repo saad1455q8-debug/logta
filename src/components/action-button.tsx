@@ -12,7 +12,7 @@ type Props = {
   children: React.ReactNode;
   className?: string;
   /** Asks for confirmation first when given. */
-  confirm?: { title: string; text: string; button: string; reasonLabel?: string };
+  confirm?: { title: string; text: string; button: string; reasonLabel?: string; /** For a step that is not destructive. */ tone?: "primary" };
 };
 
 export function ActionButton({ action, children, className = "btn btn-outline btn-sm", confirm }: Props) {
@@ -48,7 +48,7 @@ export function ActionButton({ action, children, className = "btn btn-outline bt
           )}
           {error && <p role="alert" className="mt-3 text-sm text-danger">{t(error)}</p>}
           <div className="mt-6 flex gap-3">
-            <button type="button" disabled={pending} onClick={run} className="btn btn-danger flex-1">{pending ? t("جارٍ التنفيذ…") : confirm.button}</button>
+            <button type="button" disabled={pending} onClick={run} className={`btn flex-1 ${confirm.tone === "primary" ? "btn-primary" : "btn-danger"}`}>{pending ? t("جارٍ التنفيذ…") : confirm.button}</button>
             <button type="button" onClick={() => dialog.current?.close()} className="btn btn-outline flex-1">{t("تراجع")}</button>
           </div>
         </dialog>

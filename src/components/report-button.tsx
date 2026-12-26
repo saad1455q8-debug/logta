@@ -8,11 +8,11 @@ import { REPORT_REASONS } from "@/lib/labels";
 import { LoginLink } from "./login-link";
 import { Notice } from "./ui";
 
-export function ReportButton({ target, id, signedIn, compact = false }: { target: "listing" | "user"; id: string; signedIn: boolean; /** Icon only on phones. */ compact?: boolean }) {
+export function ReportButton({ target, id, signedIn, compact = false }: { target: "listing" | "user" | "review"; id: string; signedIn: boolean; /** Icon only on phones. */ compact?: boolean }) {
   const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
   const [state, send, pending] = useActionState(sendReport, null);
-  const text = target === "listing" ? t("إبلاغ عن الإعلان") : t("إبلاغ عن المستخدم");
+  const text = target === "listing" ? t("إبلاغ عن الإعلان") : target === "review" ? t("إبلاغ عن التقييم") : t("إبلاغ عن المستخدم");
   const className = "btn btn-sm text-muted hover:text-danger";
   const label = <><Flag className="size-4" aria-hidden="true" /><span className={compact ? "max-sm:sr-only" : ""}>{text}</span></>;
 

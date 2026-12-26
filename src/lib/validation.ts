@@ -39,6 +39,9 @@ export const MAX_IMAGES = 8;
 export const listingSchema = z.object({
   id: uuid.nullable(),
   categoryId: id,
+  subcategoryId: id.nullable(),
+  /** Checked against the category by the database. */
+  attributes: z.record(z.string().regex(/^[a-z_]{2,30}$/), z.union([z.string().max(30), z.number()])),
   title: z.string().trim().min(4, "اكتب عنواناً من 4 أحرف على الأقل").max(80, "العنوان أطول من 80 حرفاً"),
   description: z.string().trim().min(10, "اكتب وصفاً من 10 أحرف على الأقل").max(3000, "الوصف أطول من 3000 حرف"),
   price: z
@@ -74,12 +77,21 @@ export const profileSchema = z.object({
 });
 
 export const reportSchema = z.object({
-  target: z.enum(["listing", "user"]),
-  id: uuid,
+  target: z.enum(["listing", "user", "review"]),
+  id: z.union([uuid, z.string().regex(/^\d{1,15}$/)], "طلب غير صالح"),
   reason: z.enum(["fraud", "prohibited", "wrong_info", "duplicate", "offensive", "other"], "اختر سبب البلاغ"),
   details: z.string().trim().max(1000, "التفاصيل أطول من 1000 حرف"),
 });
 
 export const messageBody = z.string().trim().min(1, "اكتب رسالة").max(2000, "الرسالة أطول من 2000 حرف");
+
+/** An amount in dinars as people type it, with up to three decimals. */
+export const amount = z.string().transform((value) => toLatinDigits(value).replace(/[,،\s]/g, ""))
+  .refine((value) => /^\d{1,7}(\.\d{1,3})?$/.test(value) && Number(value) > 0, "اكتب مبلغاً صحيحاً بالدينار الكويتي").transform(Number);
+
+export const reviewSchema = z.object({
+  rating: z.coerce.number("اختر عدد النجوم").int().min(1, "اختر عدد النجوم").max(5),
+  comment: z.string().trim().max(500, "التعليق أطول من 500 حرف"),
+});
 
 export const firstIssue = (error: z.ZodError) => error.issues[0]?.message ?? "تحقق من البيانات المدخلة.";

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ChevronRight, Plus, Search, ShieldCheck } from "lucide-react";
+import { ChevronRight, MessageSquareText, Plus, Search, ShieldCheck } from "lucide-react";
 import { Suspense } from "react";
 import { CategoryTile } from "@/components/category-tile";
 import { Link } from "@/components/link";
@@ -10,14 +10,13 @@ import { EmptyState } from "@/components/ui";
 import { getViewer } from "@/lib/auth";
 import { getDemos } from "@/lib/demos";
 import { alternates, getT } from "@/lib/i18n/server";
-import { getCategories, getFavoriteIds, getLatest, getSettings } from "@/lib/queries";
+import { getCategories, getFavoriteIds, getLatest, getSettings, getToday } from "@/lib/queries";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { alternates: await alternates("/") };
 }
 
 const ENOUGH = 12;
-const isToday = (iso: string) => Date.now() - Date.parse(iso) < 86_400_000;
 
 export default async function HomePage() {
   const t = await getT();
@@ -43,6 +42,13 @@ export default async function HomePage() {
       </section>
 
       <div className="mx-auto max-w-6xl space-y-12 px-4 pt-8 md:space-y-16 md:pt-12">
+        {settings.beta_open && (
+          <section aria-labelledby="beta" className="panel flex flex-wrap items-center gap-4 border-gold p-5">
+            <MessageSquareText className="size-6 shrink-0 text-accent" aria-hidden="true" />
+            <div className="min-w-0 flex-1 basis-56"><h2 id="beta" className="text-lg">{t("لُقطة في مرحلة تجريبية")}</h2><p className="text-sm text-muted">{t("وجدت خطأ أو عندك اقتراح؟ دقيقة من وقتك تفرق معنا.")}</p></div>
+            <Link href="/feedback" className="btn btn-primary btn-sm">{t("شاركنا رأيك")}</Link>
+          </section>
+        )}
         <section aria-labelledby="categories">
           <h2 id="categories" className="text-xl md:text-2xl">{t("الأقسام")}</h2>
           <ul className="mt-4 grid grid-cols-3 gap-2.5 sm:gap-3 md:grid-cols-5 lg:grid-cols-9">
@@ -65,19 +71,17 @@ export default async function HomePage() {
 
 async function Listings() {
   const t = await getT();
-  const [viewer, featured, latest, favorites, demos] = await Promise.all([
-    getViewer(), getLatest(4, { featured: true }), getLatest(ENOUGH + 4), getFavoriteIds(), getDemos(),
+  const [viewer, featured, latest, favorites, demos, today] = await Promise.all([
+    getViewer(), getLatest(4, { featured: true }), getLatest(ENOUGH + 4), getFavoriteIds(), getDemos(), getToday(4),
   ]);
   const signedIn = !!viewer;
-  // Its own section only on days busy enough to leave something for the others.
-  const today = latest.filter((listing) => isToday(listing.created_at)).slice(0, 4);
-  const showToday = today.length === 4 && latest.length >= 8;
-  const rest = (showToday ? latest.filter((listing) => !today.includes(listing)) : latest).slice(0, ENOUGH);
+  // The same listing is not shown twice.
+  const rest = latest.filter((listing) => !today.some(({ id }) => id === listing.id)).slice(0, ENOUGH);
   return (
     <>
-      {showToday && (
+      {today.length > 0 && (
         <section aria-labelledby="today">
-          <Heading id="today" title={t("لقطات اليوم")} />
+          <Heading id="today" title={t("لقطات اليوم")} more={t("عرض الكل")} href="/today" note={t("إعلانات حقيقية نُشرت خلال آخر 24 ساعة.")} />
           <ListingGrid listings={today} favorites={favorites} signedIn={signedIn} />
         </section>
       )}
@@ -87,22 +91,22 @@ async function Listings() {
           <ListingGrid listings={featured} favorites={favorites} signedIn={signedIn} />
         </section>
       )}
-      <section aria-labelledby="latest">
+      {(rest.length > 0 || today.length === 0) && <section aria-labelledby="latest">
         <Heading id="latest" title={t("آخر الإعلانات")} more={latest.length > 0 ? t("عرض الكل") : undefined} />
         {rest.length > 0
           ? <ListingGrid listings={rest} favorites={favorites} signedIn={signedIn} />
           : <EmptyState title={t("كن أول من يعرض")} text={t("لا توجد إعلانات بعد. صوّر غرضك وانشره خلال دقيقة.")} action={{ href: "/sell", label: t("أضف إعلان") }} />}
-      </section>
+      </section>}
       {latest.length < ENOUGH && demos.length > 0 && <DemoSection demos={demos.slice(0, 12)} signedIn={signedIn} className="" />}
     </>
   );
 }
 
-function Heading({ id, title, more }: { id: string; title: string; more?: string }) {
+function Heading({ id, title, more, href = "/search", note }: { id: string; title: string; more?: string; href?: string; note?: string }) {
   return (
     <div className="mb-4 flex items-center justify-between gap-4 md:mb-5">
-      <h2 id={id} className="text-xl md:text-2xl">{title}</h2>
-      {more && <Link href="/search" className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline">{more}<ChevronRight className="size-4 rtl:rotate-180" aria-hidden="true" /></Link>}
+      <div><h2 id={id} className="text-xl md:text-2xl">{title}</h2>{note && <p className="mt-0.5 text-sm text-muted">{note}</p>}</div>
+      {more && <Link href={href} className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-accent hover:underline">{more}<ChevronRight className="size-4 rtl:rotate-180" aria-hidden="true" /></Link>}
     </div>
   );
 }

@@ -5,8 +5,8 @@ import { usePathname, useT } from "@/lib/i18n/client";
 import { createClient } from "@/lib/supabase/client";
 import { UnreadBadge } from "./unread-badge";
 
-export type Counts = { messages: number; notifications: number };
-const Context = createContext<{ counts: Counts; refresh: (force?: boolean) => void }>({ counts: { messages: 0, notifications: 0 }, refresh: () => {} });
+export type Counts = { messages: number; notifications: number; offers: number };
+const Context = createContext<{ counts: Counts; refresh: (force?: boolean) => void }>({ counts: { messages: 0, notifications: 0, offers: 0 }, refresh: () => {} });
 export const useBadges = () => useContext(Context);
 
 const MIN_GAP_MS = 45_000;
@@ -24,7 +24,7 @@ export function BadgesProvider({ signedIn, initial, children }: { signedIn: bool
   const refresh = useCallback((force = false) => {
     if (!signedIn || (!force && Date.now() - asked.current < MIN_GAP_MS)) return;
     asked.current = Date.now();
-    void createClient().rpc("my_badges").then(({ data }) => { if (data) setFetched({ base: initial, counts: data as Counts }); });
+    void createClient().rpc("my_status").then(({ data }) => { if (data) setFetched({ base: initial, counts: data as Counts }); });
   }, [signedIn, initial]);
 
   useEffect(() => { asked.current = Date.now(); }, [initial]);
@@ -39,7 +39,7 @@ export function BadgesProvider({ signedIn, initial, children }: { signedIn: bool
   return <Context value={value}>{children}</Context>;
 }
 
-export function Badge({ of }: { of: keyof Counts }) {
+export function Badge({ of }: { of: "messages" | "notifications" }) {
   const t = useT();
   return <UnreadBadge count={useBadges().counts[of]} label={of === "messages" ? t("محادثات غير مقروءة") : t("إشعارات غير مقروءة")} />;
 }

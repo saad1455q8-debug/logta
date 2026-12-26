@@ -3,7 +3,7 @@ import { alternates, getT } from "@/lib/i18n/server";
 import { Link } from "@/components/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { ChevronRight, Clock, MapPin, Pencil, ShieldAlert, Star } from "lucide-react";
+import { ChevronRight, Clock, HandCoins, MapPin, Pencil, ShieldAlert, Star } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { ContactSeller } from "@/components/contact-seller";
 import { FavoriteButton } from "@/components/favorite-button";
@@ -12,15 +12,23 @@ import { Breadcrumb, Description, Facts } from "@/components/listing-parts";
 import { ListingGrid } from "@/components/listing-card";
 import { canRenew, ExpiryDates, RenewButton } from "@/components/listing-expiry";
 import { RecordView, ShareButton } from "@/components/listing-extras";
+import { FollowButton } from "@/components/follow-button";
+import { NegotiationStatus, OfferHistory } from "@/components/negotiation";
+import { MakeOffer } from "@/components/offers";
+import { Rating } from "@/components/rating";
 import { ReportButton } from "@/components/report-button";
 import { Notice } from "@/components/ui";
+import { LoginLink } from "@/components/login-link";
+import { listAttributes } from "@/lib/attributes";
 import { getViewer } from "@/lib/auth";
 import { SITE_URL } from "@/lib/env";
 import { getDemos } from "@/lib/demos";
 import { formatNumber, imageUrl, isFeatured, listingState, thumbUrl } from "@/lib/format";
 import { CONDITIONS, STATES } from "@/lib/labels";
-import { getFavoriteIds, getLatest, getSettings, unwrap } from "@/lib/queries";
+import { getNegotiations, turnOf } from "@/lib/negotiations";
+import { getDetails, getFavoriteIds, getLatest, getSettings, unwrap } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/server";
+import type { Attributes } from "@/lib/types";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -29,7 +37,7 @@ const getListing = cache(async (id: string) => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("listings")
-    .select(`*, category:categories(id, slug, name_ar, name_en), area:areas!listings_area_id_governorate_id_fkey(name_ar, name_en, governorate:governorates(name_ar, name_en)),
+    .select(`*, category:categories(id, slug, name_ar, name_en), subcategory:subcategories(slug, name_ar, name_en), area:areas!listings_area_id_governorate_id_fkey(name_ar, name_en, governorate:governorates(name_ar, name_en)),
       seller:profiles!listings_seller_id_fkey(id, username, display_name, avatar_path, created_at), images:listing_images(path, position)`)
     .eq("id", id)
     .order("position", { referencedTable: "listing_images" })
@@ -57,9 +65,14 @@ export default async function ListingPage({ params }: Props) {
   const listing = await getListing((await params).id);
   const { seller, category, area } = listing;
   const supabase = await createClient();
-  const [viewer, settings, favorites, similar, whatsapp, demos] = await Promise.all([
-    getViewer(), getSettings(), getFavoriteIds(), getLatest(4, { category: category.id, exclude: listing.id }),
-    supabase.rpc("listing_has_whatsapp", { p_listing: listing.id }), getDemos(),
+  const viewer = await getViewer();
+  const [settings, favorites, similar, whatsapp, demos, details, rating, taken, negotiations, follow] = await Promise.all([
+    getSettings(), getFavoriteIds(), getLatest(4, { category: category.id, exclude: listing.id }),
+    supabase.rpc("listing_has_whatsapp", { p_listing: listing.id }), getDemos(), getDetails(),
+    supabase.from("seller_ratings").select("average, total").eq("seller_id", seller.id).maybeSingle(),
+    supabase.rpc("listing_taken", { p_listing: listing.id }),
+    viewer ? getNegotiations(viewer.id, listing.id) : [],
+    viewer ? supabase.from("follows").select("seller_id").eq("seller_id", seller.id).maybeSingle() : null,
   ]);
   const examples = demos.filter((demo) => demo.category.slug === category.slug).slice(0, Math.max(0, 4 - similar.length));
   const isOwner = viewer?.id === seller.id;
@@ -67,6 +80,8 @@ export default async function ListingPage({ params }: Props) {
   const isLive = (state === "active" || state === "expiring") && !listing.is_hidden;
   const facts = [
     [t("القسم"), t.label(category)],
+    ...(listing.subcategory ? [[t("القسم الفرعي"), t.label(listing.subcategory)]] : []),
+    ...listAttributes(t, details.fields, category.id, listing.attributes as Attributes),
     ...(listing.condition ? [[t("الحالة"), t(CONDITIONS[listing.condition])]] : []),
     [t("المحافظة"), t.label(area.governorate)],
     [t("المنطقة"), t.label(area)],
@@ -74,10 +89,16 @@ export default async function ListingPage({ params }: Props) {
     [t("المشاهدات"), formatNumber(listing.views_count)],
   ];
 
+  const waiting = isOwner ? negotiations.filter((n) => turnOf(n, viewer.id) === "you").length : 0;
+  const mine = isOwner ? undefined : negotiations[0];
+  const open = mine && viewer && turnOf(mine, viewer.id) !== "done";
+  // What the seller refused already is the least this buyer can offer now.
+  const refused = Math.max(0, ...(mine?.offers ?? []).filter((o) => !o.by_seller && (o.status === "rejected" || o.status === "countered")).map((o) => o.amount));
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 md:py-10">
       {isLive && !isOwner && <RecordView listingId={listing.id} />}
-      <Breadcrumb category={category} />
+      <Breadcrumb category={category} sub={listing.subcategory} />
       {!isLive && (
         <div className="mb-5"><Notice tone="info">
           {t("هذا الإعلان غير ظاهر للآخرين. حالته:")} {t(STATES[state])}.{listing.removal_reason && <> {t("السبب:")} {listing.removal_reason}</>}
@@ -88,6 +109,7 @@ export default async function ListingPage({ params }: Props) {
       {isOwner && (
         <div className="panel mb-6 flex flex-wrap items-center justify-between gap-3 px-5 py-3">
           <span><span className="font-medium">{t("إعلانك")}</span><ExpiryDates listing={{ ...listing, state }} /></span>
+          {waiting > 0 && <Link href="/dashboard/offers" className="btn btn-gold"><HandCoins className="size-5" aria-hidden="true" />{t("عروض تنتظر ردك: {0}", waiting)}</Link>}
           {canRenew(state) && <RenewButton id={listing.id} className="btn btn-gold" />}
         </div>
       )}
@@ -120,12 +142,26 @@ export default async function ListingPage({ params }: Props) {
             <ShareButton title={listing.title} />
           </div>
 
+          {!isOwner && mine && viewer && (mine.deal || mine.offers.length > 0) && (
+            <section aria-labelledby="my-offer" className="panel border-gold p-5">
+              <h2 id="my-offer" className="mb-3 text-lg">{t("سومك على هذا الإعلان")}</h2>
+              <NegotiationStatus negotiation={mine} viewerId={viewer.id} />
+              <OfferHistory negotiation={mine} viewerId={viewer.id} />
+            </section>
+          )}
+          {!isOwner && isLive && listing.is_negotiable && listing.price > 0 && !open && (
+            taken.data ? <Notice tone="info">{t("البائع متفق مع مشترٍ آخر حالياً. احفظ الإعلان في المفضلة، فقد يعود متاحاً.")}</Notice>
+              : viewer ? <MakeOffer listingId={listing.id} price={listing.price} above={refused} />
+              : <LoginLink to="/login" className="btn btn-gold w-full"><HandCoins className="size-5" aria-hidden="true" />{t("سجّل الدخول لتقدّم سومك")}</LoginLink>
+          )}
+
           <div className="panel p-5">
             <Link href={`/u/${seller.username}`} className="group flex items-center gap-3.5">
               <span className="rounded-full p-0.5 ring-2 ring-gold"><Avatar name={seller.display_name} path={seller.avatar_path} size={52} /></span>
-              <span className="min-w-0 flex-1"><span className="block text-xs text-muted">{t("البائع")}</span><bdi className="block truncate font-display font-semibold group-hover:underline">{seller.display_name}</bdi><span className="block text-sm text-muted">{t("عضو منذ")} {t.date(seller.created_at)}</span></span>
+              <span className="min-w-0 flex-1"><span className="block text-xs text-muted">{t("البائع")}</span><bdi className="block truncate font-display font-semibold group-hover:underline">{seller.display_name}</bdi><span className="block text-sm text-muted">{t("عضو منذ")} {t.date(seller.created_at)}</span><Rating rating={rating.data} /></span>
               <ChevronRight className="size-5 text-muted rtl:rotate-180" aria-hidden="true" />
             </Link>
+            {!isOwner && <div className="mt-4"><FollowButton sellerId={seller.id} initial={!!follow?.data} signedIn={!!viewer} className="btn btn-outline btn-sm w-full" /></div>}
             {!isOwner && isLive && <div className="mt-5 border-t border-line pt-5"><ContactSeller listingId={listing.id} signedIn={!!viewer} hasWhatsapp={whatsapp.data === true} /></div>}
           </div>
 

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Bell, Heart, LayoutDashboard, List, MessageCircle, Settings } from "lucide-react";
+import { Bell, BellRing, HandCoins, Heart, LayoutDashboard, List, MessageCircle, Settings, UserPlus } from "lucide-react";
 import { getT } from "@/lib/i18n/server";
 import { SideNav } from "@/components/side-nav";
 import { requireViewer } from "@/lib/auth";
@@ -15,9 +15,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const items = [
     { href: "/dashboard", icon: <LayoutDashboard aria-hidden="true" />, label: t("نظرة عامة") },
     { href: "/dashboard/listings", icon: <List aria-hidden="true" />, label: t("إعلاناتي") },
+    { href: "/dashboard/offers", icon: <HandCoins aria-hidden="true" />, label: t("السوم والتعاملات"), badge: "offers" as const },
     { href: "/dashboard/messages", icon: <MessageCircle aria-hidden="true" />, label: t("المحادثات"), badge: "messages" as const },
     { href: "/dashboard/notifications", icon: <Bell aria-hidden="true" />, label: t("الإشعارات"), badge: "notifications" as const },
     { href: "/dashboard/favorites", icon: <Heart aria-hidden="true" />, label: t("المفضلة") },
+    { href: "/dashboard/searches", icon: <BellRing aria-hidden="true" />, label: t("البحث المحفوظ") },
+    { href: "/dashboard/following", icon: <UserPlus aria-hidden="true" />, label: t("المتابَعة") },
     { href: "/dashboard/settings", icon: <Settings aria-hidden="true" />, label: t("الإعدادات") },
   ];
   return (

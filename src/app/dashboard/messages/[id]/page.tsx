@@ -3,12 +3,15 @@ import { getT } from "@/lib/i18n/server";
 import { Link } from "@/components/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ShieldAlert } from "lucide-react";
+import { sellToBuyer } from "@/app/actions/market";
 import { setBlocked } from "@/app/actions/social";
 import { ActionButton } from "@/components/action-button";
 import { Avatar } from "@/components/avatar";
 import { Chat } from "@/components/chat";
+import { NegotiationStatus } from "@/components/negotiation";
 import { ReportButton } from "@/components/report-button";
 import { requireViewer } from "@/lib/auth";
+import { getNegotiations } from "@/lib/negotiations";
 import { unwrap } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/server";
 
@@ -26,16 +29,22 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
   const { data: conversation, error } = await supabase.from("conversations").select(`*,
     buyer:profiles!conversations_buyer_id_fkey(id, username, display_name, avatar_path),
     seller:profiles!conversations_seller_id_fkey(id, username, display_name, avatar_path),
-    listing:listings(id, title, price)`).eq("id", id).maybeSingle();
+    listing:listings(id, title, price, status)`).eq("id", id).maybeSingle();
   if (error) throw new Error(error.message);
   if (!conversation) notFound();
   const { buyer, seller, listing } = conversation;
   const isBuyer = buyer.id === viewer.id;
   const other = isBuyer ? seller : buyer;
-  const [messages, block] = await Promise.all([
+  const [messages, block, negotiations] = await Promise.all([
     supabase.from("messages").select().eq("conversation_id", id).order("id", { ascending: false }).limit(50),
     supabase.from("blocks").select("blocked_id").eq("blocked_id", other.id).maybeSingle(),
+    conversation.listing_id ? getNegotiations(viewer.id, conversation.listing_id) : [],
   ]);
+  const negotiation = negotiations.find((n) => n.buyer.id === buyer.id);
+  const open = negotiation && (negotiation.deal ? !negotiation.deal.cancelled_at : negotiation.offers.at(-1)?.status === "pending");
+  // Both have written, so there is a buyer to name.
+  const talked = new Set((messages.data ?? []).map((m) => m.sender_id)).size === 2;
+  const canSell = !isBuyer && !open && talked && listing && (listing.status === "active" || listing.status === "paused" || listing.status === "sold") && !negotiations.some((n) => n.deal && !n.deal.cancelled_at);
   const blocked = !!block.data;
   const lastRead = isBuyer ? conversation.buyer_last_read_at : conversation.seller_last_read_at;
   // A seller who has never opened the chat has "-infinity", which is not a date.
@@ -62,6 +71,13 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
         </div>
       </header>
       <p className="flex items-center gap-2 bg-gold-soft/50 px-4 py-2 text-sm"><ShieldAlert className="size-4 shrink-0" aria-hidden="true" />{t("لا ترسل رمز تحقق أو بيانات بنكية، ولا تدفع قبل فحص الغرض.")}</p>
+      {open && <section aria-label={t("السوم والتعاملات")} className="max-h-[45%] shrink-0 overflow-y-auto border-b border-line px-4 py-3"><NegotiationStatus negotiation={negotiation} viewerId={viewer.id} inChat /></section>}
+      {canSell && !viewer.isBanned && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2 text-sm">
+          <span className="text-muted">{t("بعت الغرض لهذا الشخص؟")}</span>
+          <ActionButton action={sellToBuyer.bind(null, id)} confirm={{ title: t("تأكيد البيع؟"), text: t("أكّد بعد تسليم الغرض واستلام المبلغ. سيظهر إعلانك «تم البيع»، ونطلب من المشتري تأكيد الاستلام ليتمكن من تقييمك."), button: t("نعم، تم البيع"), tone: "primary" }}>{t("سجّل البيع")}</ActionButton>
+        </div>
+      )}
       <Chat key={id} conversationId={id} viewerId={viewer.id} initial={unwrap(messages).reverse()} unread={unread} closedReason={closedReason} />
     </div>
   );

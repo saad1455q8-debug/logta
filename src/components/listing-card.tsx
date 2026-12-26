@@ -2,9 +2,11 @@ import Image from "next/image";
 import { ImageOff, MapPin, Star } from "lucide-react";
 import { Link } from "@/components/link";
 import type { DemoListing } from "@/lib/demos";
+import { cardAttributes } from "@/lib/attributes";
 import { thumbUrl } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
 import { CONDITIONS } from "@/lib/labels";
+import { getDetails } from "@/lib/queries";
 import type { Condition, ListingCard as Listing } from "@/lib/types";
 import { FavoriteButton } from "./favorite-button";
 
@@ -13,10 +15,10 @@ export function Cover({ path, alt, className = "" }: { path: string | null; alt:
   return <Image src={path.startsWith("/") ? path : thumbUrl(path)} alt={alt} width={480} height={360} className={`bg-tint object-cover ${className}`} />;
 }
 
-type Shell = { href: string; cover: string | null; title: string; price: number; condition: Condition | null; place: string; end: string; mark?: React.ReactNode; action?: React.ReactNode };
+type Shell = { href: string; cover: string | null; title: string; price: number; condition: Condition | null; place: string; end: string; details?: string; mark?: React.ReactNode; action?: React.ReactNode };
 
 /** One shape for every card, whatever the photo's proportions or the title's length. */
-async function Card({ href, cover, title, price, condition, place, end, mark, action }: Shell) {
+async function Card({ href, cover, title, price, condition, place, end, details, mark, action }: Shell) {
   const t = await getT();
   return (
     <article className="panel group relative flex h-full flex-col overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:shadow-lift">
@@ -29,7 +31,7 @@ async function Card({ href, cover, title, price, condition, place, end, mark, ac
         <h3 className="mt-1 line-clamp-2 min-h-[2lh] font-sans text-[0.93rem] leading-normal font-medium tracking-normal text-wrap">
           <Link href={href} className="after:absolute after:inset-0 after:rounded-2xl"><bdi>{title}</bdi></Link>
         </h3>
-        <p className="mt-2 min-h-6 text-xs">{condition && <span className="badge bg-tint text-muted">{t(CONDITIONS[condition])}</span>}</p>
+        <p className="mt-2 flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1 text-xs">{condition && <span className="badge bg-tint text-muted">{t(CONDITIONS[condition])}</span>}{details && <span className="text-muted">{details}</span>}</p>
         <p className="mt-auto flex items-center gap-1 pt-2 text-xs text-muted">
           <MapPin className="size-3.5 shrink-0" aria-hidden="true" /><span className="truncate">{place}</span><span className="ms-auto shrink-0 ps-1">{end}</span>
         </p>
@@ -44,6 +46,7 @@ async function ListingCard({ listing, favorite, signedIn }: { listing: Listing; 
   return (
     <Card href={`/listing/${listing.id}`} cover={listing.cover_path} title={listing.title} price={listing.price} condition={listing.condition}
       place={t.pick(listing.area_name, listing.area_name_en)} end={t.age(listing.created_at)}
+      details={cardAttributes(t, (await getDetails()).fields, listing.category_id, listing.attributes)}
       mark={listing.is_featured && <span className="badge bg-gold text-navy shadow-sm"><Star className="size-3 fill-current" aria-hidden="true" />{t("مميز")}</span>}
       action={<FavoriteButton listingId={listing.id} initial={favorite} signedIn={signedIn} />} />
   );

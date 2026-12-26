@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { getT } from "@/lib/i18n/server";
 import { Link } from "@/components/link";
-import { closeReport } from "@/app/actions/admin";
+import { closeReport, setReviewHidden } from "@/app/actions/admin";
 import { ActionButton } from "@/components/action-button";
 import { AdminListingActions } from "@/components/admin-listing-actions";
 import { BanButton } from "@/components/ban-button";
+import { Stars } from "@/components/rating";
 import { Pagination } from "@/components/pagination";
 import { EmptyState, PageTitle } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
@@ -34,6 +35,8 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
   const accounts = reportedIds.length
     ? new Map(unwrap(await supabase.from("user_accounts").select("user_id, is_banned, role").in("user_id", reportedIds)).map((a) => [a.user_id, a]))
     : new Map();
+  const reviewIds = reports.flatMap((r) => r.review_id ?? []);
+  const reviews = new Map(reviewIds.length ? unwrap(await supabase.rpc("admin_review_context", { p_reviews: reviewIds })).map((r) => [r.review_id, r]) : []);
 
   return (
     <>
@@ -47,12 +50,18 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
         <ul className="space-y-4">
           {reports.map((report) => {
             const account = report.reported && accounts.get(report.reported.id);
+            const review = report.review_id ? reviews.get(report.review_id) : undefined;
             return (
               <li key={report.id} className="panel p-5">
                 <p className="flex flex-wrap items-center gap-2"><span className="badge bg-danger-soft text-danger">{t(REPORT_REASONS[report.reason])}</span><span className="text-sm text-muted">{t.age(report.created_at)}</span></p>
                 <p className="mt-2 font-medium">
-                  {report.listing ? <Link href={`/listing/${report.listing.id}`} className="hover:underline">{t("إعلان:")} <bdi>{report.subject}</bdi></Link> : report.subject.startsWith("@") ? <>{t("مستخدم:")} <bdi>{report.subject}</bdi></> : <>{t("إعلان محذوف:")} <bdi>{report.subject}</bdi></>}
+                  {review ? <span className="flex flex-wrap items-center gap-2">{t("تقييم:")} <Stars value={review.rating} /><bdi className="font-normal">{review.comment}</bdi></span> : report.listing ? <Link href={`/listing/${report.listing.id}`} className="hover:underline">{t("إعلان:")} <bdi>{report.subject}</bdi></Link> : report.subject.startsWith("@") ? <>{t("مستخدم:")} <bdi>{report.subject}</bdi></> : <>{t("إعلان محذوف:")} <bdi>{report.subject}</bdi></>}
                 </p>
+                {review && (
+                  <p className="mt-2 text-sm text-muted">
+                    {t("عمر حساب الكاتب: من {0}", t.date(review.author_since))} · {t("تقييماته: {0}", review.author_reviews)} · {t("إعلاناته: {0}", review.author_listings)} · {t("مبلغ التعامل: {0}", t.price(review.deal_price))} · {review.from_offer ? t("من سوم مقبول") : t("من المحادثة")}
+                  </p>
+                )}
                 {report.details && <p className="mt-2 break-words whitespace-pre-line" dir="auto">{report.details}</p>}
                 <p className="mt-2 text-sm text-muted">
                   {t("المُبلَّغ عنه:")} {report.reported ? <Link href={`/admin/users?q=${report.reported.username}`} className="link"><bdi>{report.reported.display_name}</bdi></Link> : t("حساب محذوف")}
@@ -63,6 +72,7 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
                   <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
                     <ActionButton action={closeReport.bind(null, report.id, "resolved")} className="btn btn-primary btn-sm">{t("تمت المعالجة")}</ActionButton>
                     <ActionButton action={closeReport.bind(null, report.id, "dismissed")}>{t("رفض البلاغ")}</ActionButton>
+                    {review && <ActionButton action={setReviewHidden.bind(null, review.review_id, !review.is_hidden)}>{review.is_hidden ? t("إظهار التقييم") : t("إخفاء التقييم")}</ActionButton>}
                     {report.listing && <AdminListingActions id={report.listing.id} status={report.listing.status} />}
                     {report.reported && account?.role !== "admin" && <BanButton userId={report.reported.id} banned={account?.is_banned ?? false} />}
                   </div>

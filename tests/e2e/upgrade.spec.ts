@@ -93,7 +93,8 @@ test("keeps a draft, and survives losing the connection while posting", async ({
   await page.goto("/sell");
   const title = `كنبة ${tag()}`;
   await page.getByLabel("العنوان").fill(title);
-  await page.getByLabel("القسم").selectOption({ label: "الأثاث والمنزل" });
+  await page.getByLabel("القسم", { exact: true }).selectOption({ label: "الأثاث والمنزل" });
+  await page.getByLabel("القسم الفرعي").selectOption({ label: "أخرى" });
   await page.getByLabel("الحالة").selectOption("good");
   await page.getByLabel("السعر بالدينار الكويتي").fill("70");
   await page.getByLabel("المحافظة").selectOption({ label: "حولي" });

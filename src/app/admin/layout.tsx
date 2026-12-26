@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ChartColumn, FileText, Flag, History, LayoutGrid, List, MapPin, Sparkles, Timer, Users } from "lucide-react";
+import { ChartColumn, FileText, Flag, History, LayoutGrid, List, MapPin, MessageSquareText, Sparkles, Timer, Users } from "lucide-react";
 import { getT } from "@/lib/i18n/server";
 import { SideNav } from "@/components/side-nav";
 import { requireAdmin } from "@/lib/auth";
@@ -14,10 +14,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const t = await getT();
   await requireAdmin();
   const supabase = await createClient();
-  const { count } = await supabase.from("reports").select("id", { count: "exact", head: true }).eq("status", "open");
+  const [{ count }, feedback] = await Promise.all([
+    supabase.from("reports").select("id", { count: "exact", head: true }).eq("status", "open"),
+    supabase.from("feedback").select("id", { count: "exact", head: true }).eq("is_done", false),
+  ]);
   const items = [
     { href: "/admin", icon: <ChartColumn aria-hidden="true" />, label: t("الإحصائيات") },
     { href: "/admin/reports", icon: <Flag aria-hidden="true" />, label: t("البلاغات"), count: count ?? 0 },
+    { href: "/admin/feedback", icon: <MessageSquareText aria-hidden="true" />, label: t("ملاحظات المستخدمين"), count: feedback.count ?? 0 },
     { href: "/admin/listings", icon: <List aria-hidden="true" />, label: t("الإعلانات") },
     { href: "/admin/users", icon: <Users aria-hidden="true" />, label: t("المستخدمون") },
     { href: "/admin/categories", icon: <LayoutGrid aria-hidden="true" />, label: t("الأقسام") },

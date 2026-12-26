@@ -2,12 +2,15 @@ import { Link } from "@/components/link";
 import { getT } from "@/lib/i18n/server";
 import type { Category } from "@/lib/types";
 
-export async function Breadcrumb({ category }: { category: Pick<Category, "slug" | "name_ar" | "name_en"> }) {
+type Named = Pick<Category, "slug" | "name_ar" | "name_en">;
+
+export async function Breadcrumb({ category, sub }: { category: Named; sub?: Named | null }) {
   const t = await getT();
   return (
     <nav aria-label={t("مسار الصفحة")} className="mb-4 text-sm text-muted">
       <Link href="/" className="hover:text-ink">{t("الرئيسية")}</Link> <span aria-hidden="true">/</span>{" "}
       <Link href={`/category/${category.slug}`} className="hover:text-ink">{t.label(category)}</Link>
+      {sub && <> <span aria-hidden="true">/</span> <Link href={`/search?category=${category.slug}&sub=${sub.slug}`} className="hover:text-ink">{t.label(sub)}</Link></>}
     </nav>
   );
 }

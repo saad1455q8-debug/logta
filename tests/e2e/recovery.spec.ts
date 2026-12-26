@@ -144,7 +144,7 @@ test("too many tries from one address say so, and do not blame the code @mobile"
   await page.goto("/forgot-password");
   await ask(page, `nobody_${Date.now()}@example.com`);
   // The local Supabase does not count by address, so its answer is played here.
-  await page.route("**/auth/v1/verify*", (route) => route.fulfill({ status: 429, json: { code: "over_request_rate_limit", message: "Request rate limit reached" } }));
+  await page.route("**/auth/v1/verify*", (route) => route.fulfill({ status: 429, json: { code: 429, error_code: "over_request_rate_limit", msg: "Request rate limit reached" } }));
   await enter(page, "12345678");
   await expect(alert(page)).toContainText("محاولات كثيرة. انتظر");
 });
@@ -154,7 +154,7 @@ test("English, and a mail server that is down @mobile", async ({ page }) => {
   await page.goto("/en/login");
   await page.getByRole("link", { name: "Forgot your password?" }).click();
   await page.waitForURL("**/en/forgot-password");
-  await page.route("**/auth/v1/recover*", (route) => route.fulfill({ status: 500, json: { code: "unexpected_failure", message: "Error sending recovery email" } }), { times: 1 });
+  await page.route("**/auth/v1/recover*", (route) => route.fulfill({ status: 500, json: { code: 500, error_code: "unexpected_failure", msg: "Error sending recovery email" } }), { times: 1 });
   await page.getByLabel("Email").fill(user.email);
   await page.getByRole("button", { name: "Send code" }).click();
   await expect(page.getByLabel("Recovery code")).toBeVisible();

@@ -60,7 +60,7 @@ export async function NegotiationStatus({ negotiation, viewerId, inChat = false 
       <div className="space-y-3">
         <p className="font-medium">
           {mine ? t("عرضك {0} بانتظار الرد", t.price(offer.amount)) : isSeller ? t("سوم المشتري: {0}", t.price(offer.amount)) : t("يعرض البائع: {0}", t.price(offer.amount))}
-          <span className="ms-2 text-sm font-normal text-muted">{t.remaining(offer.expires_at)}</span>
+          {" "}<span className="ms-1 text-sm font-normal text-muted">{t.remaining(offer.expires_at)}</span>
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <OfferActions offerId={offer.id} amount={offer.amount} mine={mine} isSeller={isSeller} price={listing.price} />{chat}

@@ -260,7 +260,9 @@ describe("subcategories and their details", () => {
   it("an edit from an older page keeps the details, and a new category drops them", async () => {
     const args = await listingArgs(seller, { ...sub("vehicles", "motorcycles"), p_attributes: { year: 2020 } });
     const id = (await seller.client.rpc("save_listing", args)).data!;
-    const { p_subcategory: _s, p_attributes: _a, ...older } = args as Record<string, unknown>;
+    const older = { ...args } as Record<string, unknown>;
+    delete older.p_subcategory;
+    delete older.p_attributes;
     const read = async () => (await service.from("listings").select("attributes, subcategory_id").eq("id", id).single()).data!;
     expect((await seller.client.rpc("save_listing", { ...older, p_id: id, p_price: 99 } as never)).error).toBeNull();
     expect((await read()).attributes).toEqual({ year: 2020 });

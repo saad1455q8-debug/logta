@@ -952,3 +952,13 @@ grant execute on function
   public.make_offer(uuid, numeric), public.answer_offer(uuid, text, numeric), public.confirm_deal(uuid), public.sell_to_buyer(uuid),
   public.cancel_deal(uuid), public.add_review(uuid, int, text), public.admin_set_review_hidden(bigint, boolean),
   public.admin_review_context(bigint[]), public.my_status(), public.my_followers() to authenticated;
+
+-- Privacy and terms: what the new features keep, and who sees it -----------------------------------
+update public.site_pages set updated_at = now(),
+  body = body || E'\n\n## السوم والتعاملات والتقييمات\n- عروض السوم والتعاملات يراها طرفاها فقط في الموقع. عند مراجعة تقييم، تستطيع الإدارة رؤية بيانات التعامل المرتبط به.\n- تقييمك واسمك يظهران للجميع في صفحة البائع.\n- قائمة من تتابعهم وعمليات بحثك المحفوظة تظهر لك وحدك. يرى البائع عدد متابعيه دون أسمائهم.\n\n## ملاحظاتك عن الموقع\n- تصل إلى إدارة الموقع فقط، مع نوع جهازك واسم حسابك إن كنت مسجلاً.\n- مسودة إعلانك وصورها تبقى على جهازك حتى تنشرها أو تحذفها.',
+  body_en = case when body_en <> '' then body_en || E'\n\n## Offers, deals and reviews\n- Only the two sides see offers and deals on the site. When checking a review, administrators can see details of the deal behind it.\n- Your review and your name are public on the seller''s page.\n- Only you see whom you follow and the searches you save. Sellers see how many people follow them, not who.\n\n## Your feedback about the site\n- Only the site''s administrators see it, with your type of device and your account name if you are signed in.\n- A listing draft and its photos stay on your device until you post or delete them.' else body_en end
+  where slug = 'privacy';
+update public.site_pages set updated_at = now(),
+  body = body || E'\n\n## السوم والتقييم\n- عرض السعر أو قبوله اتفاق مبدئي بين الطرفين، وليس عملية دفع. لا يتسلّم الموقع أي مبلغ.\n- يمنع تقديم عروض غير جادة، أو تأكيد تعامل لم يحدث، أو كتابة تقييم غير صادق.\n- يحق لإدارة الموقع إخفاء التقييمات المخالفة.',
+  body_en = case when body_en <> '' then body_en || E'\n\n## Offers and reviews\n- Making or accepting an offer is an understanding between the two sides, not a payment. The site never handles money.\n- Offers that are not serious, confirming a deal that did not happen, and untruthful reviews are not allowed.\n- Administrators may hide reviews that break these rules.' else body_en end
+  where slug = 'terms';

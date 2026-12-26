@@ -112,8 +112,7 @@ test.describe("demo listings", () => {
     await expect(page.getByRole("link", { name: /iPhone 15 Pro/ }).first()).toBeVisible();
   });
 
-  test("the administration hides, shows, edits and deletes them", async ({ page, browser }, info) => {
-    test.skip(info.project.name !== "desktop");
+  test("the administration hides, shows, edits and deletes them @alone", async ({ page, browser }) => {
     sql(`delete from public.demo_listings where key = '${KEY}'; insert into public.demo_listings (key, category_id, area_id, title_ar, title_en, description_ar, description_en, price, specs, photos, sort_order)
       select '${KEY}', category_id, area_id, 'تجربة الاختبار', 'Test example', 'وصف طويل بما يكفي', 'A long enough description', 5, specs, photos, 99 from public.demo_listings where key = 'tool-set'`);
     try {

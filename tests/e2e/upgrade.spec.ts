@@ -15,7 +15,7 @@ test("resends the confirmation email after a countdown", async ({ page }) => {
   await page.getByLabel("البريد الإلكتروني").fill(email);
   await page.getByLabel("كلمة المرور").fill(PASSWORD);
   await page.getByRole("button", { name: "إنشاء الحساب" }).click();
-  const button = page.getByRole("button", { name: /إعادة إرسال الرسالة/ });
+  const button = page.getByRole("button", { name: /إرسال رمز جديد/ });
   await expect(button).toBeDisabled();
   // Only the page's clock jumps, so the mail server's own limit is stepped over in the database.
   sql(`update auth.users set confirmation_sent_at = now() - interval '5 minutes' where email = '${email}'`);

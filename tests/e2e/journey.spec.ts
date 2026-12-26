@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
 import { service, sql } from "../local-supabase";
-import { emailLink, photo, recoveryCode, signIn, test } from "./helpers";
+import { enterCode, photo, recoveryCode, signIn, signupCode, test } from "./helpers";
 
 // Two new people, from sign-up to a finished conversation, using nothing but the pages and their mail.
 const run = randomUUID().slice(0, 6);
@@ -34,11 +34,13 @@ async function signUp(page: Page, { email, name }: { email: string; name: string
   await early.getByLabel("البريد الإلكتروني").fill(email);
   await early.getByLabel("كلمة المرور").fill("Passw0rd123");
   await early.getByRole("button", { name: "دخول", exact: true }).click();
-  await expect(early.locator("main").getByRole("alert")).toBeVisible();
+  await expect(early.getByLabel("رمز التفعيل")).toBeVisible();
   await expect(early).toHaveURL(/\/login/);
   await early.close();
 
-  await page.goto(await emailLink(email));
+  await enterCode(page, await signupCode(email));
+  await page.waitForURL("**/dashboard");
+  await expect(page.locator("header details")).toBeVisible();
   await page.goto("/dashboard/settings");
   await page.getByLabel("الاسم الظاهر").fill(name);
   await page.getByRole("button", { name: "حفظ الملف" }).click();

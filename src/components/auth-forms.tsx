@@ -7,10 +7,11 @@ import { Eye, EyeOff } from "lucide-react";
 import type { AuthError } from "@supabase/supabase-js";
 import { TURNSTILE_KEY } from "@/lib/env";
 import { fullNavigate } from "@/lib/history";
-import { recoveringEmail } from "@/lib/recovery";
 import { createClient } from "@/lib/supabase/client";
 import * as rules from "@/lib/validation";
+import { confirmingEmail, recoveringEmail } from "@/lib/waiting-email";
 import { Captcha } from "./captcha";
+import { ConfirmCode } from "./confirm-code";
 import { RecoveryCode } from "./recovery-code";
 import { Field, Notice } from "./ui";
 
@@ -19,7 +20,6 @@ import { Field, Notice } from "./ui";
 
 const AUTH_ERRORS: Record<string, string> = {
   invalid_credentials: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
-  email_not_confirmed: "أكّد بريدك الإلكتروني أولاً من الرسالة التي أرسلناها لك.",
   over_request_rate_limit: "محاولات كثيرة. انتظر بضع دقائق ثم حاول مرة أخرى.",
   over_email_send_rate_limit: "أرسلنا رسائل كثيرة. انتظر قليلاً ثم حاول مرة أخرى.",
   weak_password: "كلمة المرور ضعيفة. استخدم 8 أحرف على الأقل مع أرقام.",
@@ -39,6 +39,8 @@ const check = (schema: { safeParse: (value: unknown) => { success: boolean; erro
   const result = schema.safeParse(value);
   return result.success ? null : rules.firstIssue(result.error as Parameters<typeof rules.firstIssue>[0]);
 };
+
+export const passwordProblem = (password: string) => check(rules.password, password);
 
 /** Handles a form: cleans the email, passes the bot-check token, and ignores a second press while busy. */
 export function useSubmit(run: (values: Record<string, string>, captchaToken: string | undefined) => Promise<string | void>, guarded = true) {
@@ -74,7 +76,7 @@ const EmailField = () => {
   );
 };
 
-function PasswordField({ isNew, label }: { isNew?: boolean; label?: string }) {
+export function PasswordField({ isNew, label }: { isNew?: boolean; label?: string }) {
   const t = useT();
   const [shown, setShown] = useState(false);
   const Icon = shown ? EyeOff : Eye;
@@ -91,10 +93,10 @@ function PasswordField({ isNew, label }: { isNew?: boolean; label?: string }) {
 
 const RESEND_SECONDS = 60;
 
-/** Sends an email again, at most once a minute. Counts down from the start because one was just sent. */
-export function ResendButton({ label, send }: { label: string; send: (captchaToken: string | undefined) => Promise<AuthError | null> }) {
+/** Sends an email again, at most once a minute. Counts down from the start unless told that none was just sent. */
+export function ResendButton({ label, ready, send }: { label: string; ready?: boolean; send: (captchaToken: string | undefined) => Promise<AuthError | null> }) {
   const t = useT();
-  const [left, setLeft] = useState(RESEND_SECONDS);
+  const [left, setLeft] = useState(ready ? 0 : RESEND_SECONDS);
   const [token, setToken] = useState("");
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
@@ -127,11 +129,12 @@ export function ResendButton({ label, send }: { label: string; send: (captchaTok
 }
 
 /** The page to open after an emailed link, which cannot carry it. Read by /auth/confirm, in this browser only. */
-const rememberNext = (next: string) => {
-  document.cookie = `logta_next=${encodeURIComponent(next)}; path=/auth; max-age=86400; samesite=lax${window.location.protocol === "https:" ? "; secure" : ""}`;
+const rememberNext = (next: string, seconds = 86400) => {
+  document.cookie = `logta_next=${encodeURIComponent(next)}; path=/auth; max-age=${seconds}; samesite=lax${window.location.protocol === "https:" ? "; secure" : ""}`;
 };
+export const forgetNext = () => rememberNext("", 0);
 
-const resendConfirmation = (email: string, next: string) => async (captchaToken: string | undefined) =>
+export const resendConfirmation = (email: string, next: string) => async (captchaToken: string | undefined) =>
   (await createClient().auth.resend({ type: "signup", email, options: { emailRedirectTo: confirmUrl(next), captchaToken } })).error;
 
 function GoogleButton({ next }: { next: string }) {
@@ -168,15 +171,15 @@ export function LoginForm({ next, problem, google }: { next: string; problem?: s
   const t = useT();
   const [unconfirmed, setUnconfirmed] = useState("");
   const { error, pending, onSubmit, captcha } = useSubmit(async ({ email, password }, captchaToken) => {
-    setUnconfirmed("");
     const { error } = await createClient().auth.signInWithPassword({ email, password, options: { captchaToken } });
     if (error?.code === "email_not_confirmed") {
       rememberNext(next);
-      setUnconfirmed(email);
+      return setUnconfirmed(email);
     }
     if (error) return authMessage(error);
     fullNavigate(next);
   });
+  if (unconfirmed) return <ConfirmCode email={unconfirmed} next={next} password={{ known: true }} onChangeEmail={() => setUnconfirmed("")} />;
   return (
     <form onSubmit={onSubmit} className="space-y-5">
       <h1 className="text-2xl md:text-[1.7rem]">{t("تسجيل الدخول")}</h1>
@@ -186,7 +189,6 @@ export function LoginForm({ next, problem, google }: { next: string; problem?: s
       <EmailField />
       <PasswordField />
       {error && <Notice tone="error">{error}</Notice>}
-      {unconfirmed && <ResendButton key={unconfirmed} label={t("إعادة إرسال رسالة التأكيد")} send={resendConfirmation(unconfirmed, next)} />}
       {captcha}
       <button disabled={pending} className="btn btn-primary w-full">{pending ? t("جارٍ الدخول…") : t("دخول")}</button>
       <div className="flex flex-wrap justify-between gap-2 text-sm">
@@ -199,28 +201,29 @@ export function LoginForm({ next, problem, google }: { next: string; problem?: s
 
 export function SignupForm({ next, google }: { next: string; google: boolean }) {
   const t = useT();
-  const [sentTo, setSentTo] = useState("");
+  const sentTo = useSyncExternalStore(confirmingEmail.subscribe, confirmingEmail.get, confirmingEmail.getOnServer);
+  // In memory only: lost when the page reloads, and then asked for again.
+  const [chosen, setChosen] = useState("");
   const { error, pending, onSubmit, captcha } = useSubmit(async ({ email, password }, captchaToken) => {
-    const invalid = check(rules.password, password);
+    const invalid = passwordProblem(password);
     if (invalid) return invalid;
     // The database gives the account a unique username, which its owner can change later.
     const { data, error } = await createClient().auth.signUp({ email, password, options: { emailRedirectTo: confirmUrl(next), captchaToken } });
-    if (error) return authMessage(error);
+    // Signing up again within a minute: the code sent a moment ago still works.
+    const justSent = error?.code === "over_email_send_rate_limit" && /after \d+ second/.test(error.message);
+    if (error && !justSent) return authMessage(error);
     // With email confirmation switched off, Supabase signs the user in straight away.
-    if (data.session) return fullNavigate(next);
+    if (data?.session) return fullNavigate(next);
     rememberNext(next);
-    setSentTo(email);
+    setChosen(password);
+    confirmingEmail.set(email);
   });
 
   if (sentTo) {
     return (
-      <div className="space-y-4">
-        <h1 className="text-2xl md:text-[1.7rem]">{t("أكّد بريدك")}</h1>
-        <p>{t("أرسلنا رابط التأكيد إلى")} <bdi className="font-medium">{sentTo}</bdi>{t(". افتح الرسالة واضغط الزر لتفعيل حسابك.")}</p>
-        <Notice tone="info">{t("لم تجد الرسالة؟ افتح مجلد")} <strong>{t("الرسائل غير المرغوبة (Spam)")}</strong>{t("، واضغط «ليست غير مرغوبة» لتصلك رسائلنا لاحقاً.")}</Notice>
-        <ResendButton label={t("إعادة إرسال الرسالة")} send={resendConfirmation(sentTo, next)} />
+      <div className="space-y-5">
+        <ConfirmCode key={sentTo} email={sentTo} next={next} password={chosen} onChangeEmail={() => confirmingEmail.set("")} />
         <p className="text-sm text-muted">{t("إذا كان لديك حساب بهذا البريد فلن تصلك رسالة تأكيد.")} <Link replace href={`/login?next=${encodeURIComponent(next)}`} className="link">{t("سجّل الدخول")}</Link></p>
-        <button type="button" onClick={() => setSentTo("")} className="link text-sm">{t("تغيير البريد")}</button>
       </div>
     );
   }
@@ -276,7 +279,7 @@ export function ForgotPasswordForm() {
 export function NewPasswordForm() {
   const t = useT();
   const { error, pending, onSubmit } = useSubmit(async ({ password }) => {
-    const invalid = check(rules.password, password);
+    const invalid = passwordProblem(password);
     if (invalid) return invalid;
     const supabase = createClient();
     const { error } = await supabase.auth.updateUser({ password });

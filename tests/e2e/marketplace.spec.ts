@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect } from "@playwright/test";
-import { cleanUp, createListing, createUser, makeAdmin, service } from "../local-supabase";
-import { emailLink, photo, recoveryCode, signedInPage, signIn, test } from "./helpers";
+import { cleanUp, createListing, createUser, makeAdmin, service, sql } from "../local-supabase";
+import { enterCode, photo, recoveryCode, signedInPage, signIn, signupCode, test } from "./helpers";
 
 test.afterAll(cleanUp);
 const tag = () => randomUUID().slice(0, 6);
@@ -19,11 +19,12 @@ test("sign up, confirm by email, reset password, delete account", async ({ page 
   await expect(page.getByLabel("كلمة المرور")).toHaveAttribute("type", "text");
   await page.getByRole("button", { name: "إنشاء الحساب" }).click();
   await expect(page.getByRole("heading", { name: "أكّد بريدك" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /إعادة إرسال الرسالة بعد \d+ ثانية/ })).toBeDisabled();
-  const link = await emailLink(email);
-  await page.goto(link);
+  await expect(page.getByRole("button", { name: /إرسال رمز جديد بعد \d+ ثانية/ })).toBeDisabled();
+  const link = `/auth/confirm?token_hash=${sql(`select confirmation_token from auth.users where email = '${email}'`)}&type=email&next=/dashboard`;
+  await enterCode(page, await signupCode(email));
   // Back to where the person was before signing up.
   await expect(page).toHaveURL(/\/search\?q=/);
+  await expect(page.locator("header details")).toBeVisible();
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: /أهلاً مستخدم \d{4}/ })).toBeVisible();
   await expect(page.getByRole("link", { name: "اختيار الاسم" })).toBeVisible();

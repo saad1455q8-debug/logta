@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { randomUUID } from "node:crypto";
 import { anonymous, cleanUp, createUser, PASSWORD, sql, status, type TestUser } from "../local-supabase";
 
 // How Supabase Auth itself treats recovery codes, whatever the website does. Speaks to it the way anyone could.
@@ -76,6 +77,40 @@ describe("recovery codes", () => {
     const user = await createUser("rc_f");
     expect((await anonymous().auth.updateUser({ password: "Changed456" })).error).not.toBeNull();
     expect((await user.client.auth.updateUser({ password: "Changed456" })).error?.code).toBe("current_password_required");
+    expect((await anonymous().auth.signInWithPassword({ email: user.email, password: PASSWORD })).error).toBeNull();
+  });
+});
+
+describe("activation codes", () => {
+  const confirm = (email: string, token: string) => anonymous().auth.verifyOtp({ email, token, type: "email" });
+
+  it("activate one account, once, and refuse everything else with the same answer", async () => {
+    const [one, two] = [`ac_${randomUUID()}@example.com`, `ac_${randomUUID()}@example.com`];
+    try {
+      for (const email of [one, two]) {
+        const { data, error } = await anonymous().auth.signUp({ email, password: PASSWORD });
+        expect([error, data.session]).toEqual([null, null]);
+      }
+      const [first, second] = await Promise.all([code(one), code(two)]);
+      const refused = [await confirm(one, other(first)), await confirm(one, second), await confirm(`nobody_${randomUUID()}@example.com`, first)];
+      expect(new Set(refused.map(({ error }) => `${error?.status} ${error?.code} ${error?.message}`)).size).toBe(1);
+      expect((await anonymous().auth.signInWithPassword({ email: one, password: PASSWORD })).error?.code).toBe("email_not_confirmed");
+      expect(sql(`select confirmation_token from auth.users where email = '${one}'`)).not.toContain(first);
+      expect((await confirm(one, first)).data.session).not.toBeNull();
+      expect((await confirm(one, first)).error?.code).toBe("otp_expired");
+      sql(`update auth.users set confirmation_sent_at = now() - interval '61 minutes' where email = '${two}'`);
+      expect((await confirm(two, second)).error?.code).toBe("otp_expired");
+    } finally {
+      sql(`delete from auth.users where email in ('${one}', '${two}')`);
+    }
+  });
+
+  it("answers a sign-up the same for an address that has an account", async () => {
+    const user = await createUser("ac");
+    const email = `ac_${randomUUID()}@example.com`;
+    const [known, fresh] = await Promise.all([user.email, email].map((address) => anonymous().auth.signUp({ email: address, password: "Other12345" })));
+    sql(`delete from auth.users where email = '${email}'`);
+    for (const { data, error } of [known, fresh]) { expect(error).toBeNull(); expect(data.session).toBeNull(); expect(data.user).not.toBeNull(); }
     expect((await anonymous().auth.signInWithPassword({ email: user.email, password: PASSWORD })).error).toBeNull();
   });
 });

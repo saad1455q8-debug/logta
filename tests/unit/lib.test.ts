@@ -7,6 +7,7 @@ import { describeError, GENERIC_ERROR } from "@/lib/errors";
 import { formatAge, formatPrice, formatRemaining, listingState, thumbUrl } from "@/lib/format";
 import { parseFilters, searchHref } from "@/lib/search";
 import { cleanEmail, email, listingSchema, parseKuwaitPhone, safeNext } from "@/lib/validation";
+import { matchesSearch, normalize, SEARCH_GROUPS } from "@/lib/search-words";
 
 describe("parseKuwaitPhone", () => {
   it.each(["55512345", "+965 5551 2345", "0096555512345", "٥٥٥١٢٣٤٥", "965-5551-2345"])("accepts %s", (input) => {
@@ -97,4 +98,16 @@ describe("cleanEmail", () => {
     expect(email.safeParse(cleanEmail(typed)).success).toBe(true);
   });
   it("does not hide a real mistake", () => expect(email.safeParse(cleanEmail("a..b@gmail.com")).success).toBe(false));
+});
+
+describe("matchesSearch", () => {
+  const iphone = ["آيفون 15 برو iPhone 15 Pro", "الإلكترونيات والجوالات Electronics & Mobiles"] as const;
+  it.each(["ايفون", "آيفون", "أيفون", "iPhone", "IPHONE", "ايفون ١٥", "الايفون", "جوالات", ""])("finds the iPhone by %j", (query) =>
+    expect(matchesSearch(query, ...iphone)).toBe(true));
+  it.each(["تاهو", "زقزقزق", "ايفون زقزقزق"])("does not find it by %j", (query) => expect(matchesSearch(query, ...iphone)).toBe(false));
+  it("finds an Arabic text by an English word and by another Arabic one", () => {
+    expect(matchesSearch("handbag", "شنطة جلد", "")).toBe(true);
+    expect(matchesSearch("شنطه", "حقيبة نسائية", "")).toBe(true);
+  });
+  it("writes every group in the normalised spelling", () => expect(SEARCH_GROUPS.flat().filter((word) => normalize(word) !== word)).toEqual([]));
 });

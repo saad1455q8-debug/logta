@@ -9,10 +9,10 @@ import { createT, localePath, stripLocale } from "@/lib/i18n/core";
 import en from "@/lib/i18n/en";
 
 const ARABIC = /[\u0600-\u06ff]/;
-/** format.ts holds both languages itself. Letters used for spelling rules and digits, and labels that are Arabic in both languages. */
+/** format.ts holds both languages itself, and search-words.ts holds words people type, not interface texts. Letters used for spelling rules and digits, and labels that are Arabic in both languages. */
 const NOT_INTERFACE = new Set(["العربية", "ع", "ا", "ه", "ي", "٠١٢٣٤٥٦٧٨٩", "٫"]);
 const files = readdirSync("src", { recursive: true, encoding: "utf8" })
-  .filter((file) => /\.tsx?$/.test(file) && !/i18n|manifest|lib\/format|logo\.tsx|database\.types/.test(file));
+  .filter((file) => /\.tsx?$/.test(file) && !/i18n|manifest|lib\/format|search-words|logo\.tsx|database\.types/.test(file));
 
 function arabicTexts(file: string) {
   const found: string[] = [];

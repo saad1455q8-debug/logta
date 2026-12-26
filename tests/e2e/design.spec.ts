@@ -158,3 +158,39 @@ test.describe("demo listings", () => {
     }
   });
 });
+
+for (const { prefix, real, demo, onlyDemos, none, item } of [
+  { prefix: "", real: "إعلانات حقيقية: ", demo: "إعلانات تجريبية: ", onlyDemos: "لا توجد إعلانات حقيقية حالياً، وهذه أمثلة مطابقة لبحثك", none: "لا توجد إعلانات مطابقة", item: "آيفون 15 برو" },
+  { prefix: "/en", real: "Real listings: ", demo: "Demo listings: ", onlyDemos: "There are no real listings right now. Here are examples that match your search", none: "No matching listings", item: "iPhone 15 Pro" },
+]) test(`search shows real listings, then matching examples, and says "none" only when there are none ${prefix} @mobile`, async ({ page }) => {
+  const main = page.getByRole("main");
+  const cards = main.getByRole("listitem").filter({ has: page.getByRole("heading", { level: 3 }) });
+  const search = (word: string) => page.goto(`${prefix}/search?q=${encodeURIComponent(word)}`);
+
+  await search("تاهو");
+  await expect(main.getByRole("status")).toContainText(`${real}0`);
+  await expect(main.getByRole("status")).toContainText(`${demo}1`);
+  await expect(main.getByText(onlyDemos)).toBeVisible();
+  await expect(main.getByText(none)).toHaveCount(0);
+  await expect(cards).toHaveCount(1);
+
+  const seller = await createUser("phones");
+  const title = `آيفون مستعمل ${Date.now()}`;
+  await createListing(seller, { p_title: title });
+  for (const word of ["ايفون", "آيفون", "iPhone"]) {
+    await search(word);
+    await expect(main.getByRole("status"), word).toContainText(new RegExp(`${real}[1-9]`));
+    await expect(main.getByRole("status"), word).toContainText(`${demo}1`);
+    await expect(main.getByText(title), word).toBeVisible();
+    // The example comes after every real listing.
+    await expect(cards.last(), word).toContainText(item);
+    await expect(main.getByText(onlyDemos)).toHaveCount(0);
+    await expect(main.getByText(none)).toHaveCount(0);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+  }
+
+  await search("زقزقزقزق");
+  await expect(main.getByText(none)).toBeVisible();
+  await expect(cards).toHaveCount(0);
+  await expect(main.getByText(onlyDemos)).toHaveCount(0);
+});

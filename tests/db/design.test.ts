@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { anonymous, cleanUp, createListing, createUser, makeAdmin, service, sql, type TestUser } from "../local-supabase";
+import { SEARCH_GROUPS } from "@/lib/search-words";
 
 let seller: TestUser, admin: TestUser;
 beforeAll(async () => {
@@ -12,6 +13,10 @@ const demos = async (client = anonymous()) => (await client.from("demo_listings"
 /** Runs a statement as a signed-in user and undoes it. */
 const pretend = (user: TestUser, statement: string) =>
   sql(`begin; select set_config('request.jwt.claims', '{"sub":"${user.id}","role":"authenticated"}', true); set local role authenticated; ${statement}; rollback`);
+
+it("widens a search over demo listings with the same words as one over real listings", () => {
+  expect(SEARCH_GROUPS).toEqual(JSON.parse(sql("select json_agg(words order by id) from private.search_groups")));
+});
 
 describe("demo listings", () => {
   it("has three marked examples in each of the nine categories", async () => {

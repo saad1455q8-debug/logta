@@ -139,7 +139,9 @@ test("search, filter, sort and page through results @mobile", async ({ page, isM
   await expect(titles).toHaveCount(1);
   await expect(titles).toContainText("وسط");
   await page.goto(`/search?q=${encodeURIComponent(word)}&page=99&sort=x&min=abc`);
-  await expect(page.getByText("لا توجد إعلانات مطابقة")).toBeVisible();
+  // Past the end shows the last page, not a claim that nothing was found.
+  await expect(titles.first()).toBeVisible();
+  await expect(page.getByText("لا توجد إعلانات مطابقة")).toHaveCount(0);
   await page.goto("/category/electronics");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("الإلكترونيات والجوالات");
 });

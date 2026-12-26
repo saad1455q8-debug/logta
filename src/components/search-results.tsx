@@ -37,27 +37,42 @@ export async function SearchResults({ filters, title }: { filters: SearchFilters
 
 async function Results({ filters, categoryId }: { filters: SearchFilters; categoryId: number | null }) {
   const t = await getT();
-  const [viewer, favorites, { listings, total }, allDemos] = await Promise.all([getViewer(), getFavoriteIds(), searchListings(filters, categoryId), getDemos()]);
+  const [viewer, favorites, asked, allDemos] = await Promise.all([getViewer(), getFavoriteIds(), searchListings(filters, categoryId), getDemos()]);
+  const { total } = asked;
   const pages = Math.ceil(total / PAGE_SIZE);
-  // After every real result, and never counted among them.
-  const demos = filters.page >= pages ? matchDemos(allDemos, filters) : [];
+  // An old link can point past the last page.
+  const page = Math.max(1, Math.min(filters.page, pages));
+  const { listings } = page === filters.page ? asked : await searchListings({ ...filters, page }, categoryId);
+  const demos = matchDemos(allDemos, filters);
+  if (total === 0 && demos.length === 0) {
+    return <div role="status"><EmptyState title={t("لا توجد إعلانات مطابقة")} text={t("جرّب كلمة أقصر، أو وسّع نطاق السعر، أو اختر كل المحافظات.")} action={{ href: "/sell", label: t("أضف إعلانك مجاناً") }} /></div>;
+  }
   return (
     <>
-      <p role="status" className="mb-4 text-sm text-muted">{total === 0 ? t("لا نتائج") : t("عدد الإعلانات: {0}", formatNumber(total))}</p>
-      {listings.length > 0
+      <p role="status" className="mb-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
+        <span>{t("إعلانات حقيقية: {0}", formatNumber(total))}</span>
+        <span>{t("إعلانات تجريبية: {0}", formatNumber(demos.length))}</span>
+      </p>
+      {total > 0
         ? <ListingGrid listings={listings} favorites={favorites} signedIn={!!viewer} />
-        : <EmptyState title={t("لا توجد إعلانات مطابقة")} text={t("جرّب كلمة أقصر، أو وسّع نطاق السعر، أو اختر كل المحافظات.")} action={{ href: "/sell", label: t("أضف إعلانك مجاناً") }} />}
-      <Pagination page={filters.page} pages={pages} href={(page) => searchHref({ ...filters, page })} />
-      {demos.length > 0 && <DemoSection demos={demos} signedIn={!!viewer} />}
+        : (
+          <div className="panel flex flex-wrap items-center justify-between gap-3 p-4">
+            <p className="min-w-0 flex-1 basis-56 font-medium">{t("لا توجد إعلانات حقيقية حالياً، وهذه أمثلة مطابقة لبحثك")}</p>
+            <Link href="/sell" className="btn btn-primary">{t("أضف إعلانك مجاناً")}</Link>
+          </div>
+        )}
+      <Pagination page={page} pages={pages} href={(page) => searchHref({ ...filters, page })} />
+      {/* After the last real listing. */}
+      {demos.length > 0 && page >= pages && <DemoSection demos={demos} signedIn={!!viewer} title={t("إعلانات تجريبية مطابقة")} className="mt-8" />}
     </>
   );
 }
 
-export async function DemoSection({ demos, signedIn, className = "mt-12" }: { demos: Awaited<ReturnType<typeof getDemos>>; signedIn: boolean; className?: string }) {
+export async function DemoSection({ demos, signedIn, title, className = "mt-12" }: { demos: Awaited<ReturnType<typeof getDemos>>; signedIn: boolean; title?: string; className?: string }) {
   const t = await getT();
   return (
     <section aria-labelledby="demos" className={className}>
-      <h2 id="demos" className="text-xl md:text-2xl">{t("أمثلة على شكل الإعلانات")}</h2>
+      <h2 id="demos" className="text-xl md:text-2xl">{title ?? t("أمثلة على شكل الإعلانات")}</h2>
       <p className="mt-1 mb-5 text-sm text-muted">{t("إعلانات تجريبية توضح شكل الموقع، وهي غير معروضة للبيع فعلياً.")}</p>
       <ListingGrid listings={[]} demos={demos} favorites={new Set()} signedIn={signedIn} />
     </section>

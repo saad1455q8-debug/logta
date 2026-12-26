@@ -4,13 +4,13 @@ import { signIn, test } from "./helpers";
 
 test.afterAll(cleanUp);
 
-/** Visible Arabic outside the logo, the switch to Arabic, and what users wrote themselves. */
+/** Visible Arabic outside the logo, the switch to Arabic, Arabic texts being edited, and what users wrote themselves. */
 const strayArabic = (page: Page) => page.evaluate(() => {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const found: string[] = [];
   while (walker.nextNode()) {
     const node = walker.currentNode as Text;
-    if (/[\u0600-\u06ff]/.test(node.data) && !node.parentElement!.closest("script, bdi, [lang=ar], [dir=auto], .font-logo")) found.push(node.data.trim());
+    if (/[\u0600-\u06ff]/.test(node.data) && !node.parentElement!.closest("script, textarea, bdi, [lang=ar], [dir=auto], .font-logo")) found.push(node.data.trim());
   }
   return found;
 });
@@ -34,7 +34,8 @@ for (const [locale, colorScheme] of [["ar", "dark"], ["en", "light"]] as const) 
         await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
         expect(await overflow(page), `${path} scrolls sideways`).toBeLessThanOrEqual(0);
         if (locale === "en") expect(await strayArabic(page), path).toEqual([]);
-        const broken = await page.evaluate(() => [...document.images].filter((image) => image.complete && image.currentSrc && !image.naturalWidth).map((image) => image.currentSrc));
+        // Photos of listings are left out: other tests delete theirs meanwhile.
+        const broken = await page.evaluate(() => [...document.images].filter((image) => image.complete && image.currentSrc && !image.currentSrc.includes("/storage/") && !image.naturalWidth).map((image) => image.currentSrc));
         expect(broken, `${path} has broken pictures`).toEqual([]);
       }
     };

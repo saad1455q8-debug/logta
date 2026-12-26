@@ -659,7 +659,7 @@ const en: Readonly<Record<string, string>> = {
   "هذا مسجل من قبل.": "This is already registered.",
   "لا يمكن الحذف لوجود بيانات مرتبطة. يمكنك إيقافه بدلاً من ذلك.": "It cannot be deleted because other data depends on it. You can turn it off instead.",
   "رئيسية": "Main",
-  "صور الإعلانات التجريبية من مصورين نشروها برخص مجانية تسمح باستخدامها. قصصنا الصور وصغّرناها لتناسب الموقع، ولا علاقة لأصحابها بلُقطة.": "The demo listing photos are by photographers who published them under free licences that allow this use. We cropped and resized them to fit the site. Their authors have no connection with LOGTA.",
+  "صور الإعلانات التجريبية من مصورين نشروها برخص مجانية تسمح باستخدامها. قصصنا الصور وصغّرناها وأخفينا لوحات السيارات، والنسخ المعدلة متاحة بالرخصة نفسها. لا علاقة للمصورين بلُقطة.": "The demo listing photos are by photographers who published them under free licences that allow this use. We cropped and resized them and covered number plates, and the edited versions are available under the same licences. The photographers have no connection with LOGTA.",
   "الصورة الأصلية": "Original photo",
 };
 export default en;

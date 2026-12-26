@@ -15,7 +15,7 @@ export default async function CreditsPage() {
   return (
     <article className="mx-auto max-w-3xl px-4 py-10 md:py-14">
       <h1 className="text-3xl md:text-4xl">{t("مصادر الصور")}</h1>
-      <p className="mt-3 text-muted">{t("صور الإعلانات التجريبية من مصورين نشروها برخص مجانية تسمح باستخدامها. قصصنا الصور وصغّرناها لتناسب الموقع، ولا علاقة لأصحابها بلُقطة.")}</p>
+      <p className="mt-3 text-muted">{t("صور الإعلانات التجريبية من مصورين نشروها برخص مجانية تسمح باستخدامها. قصصنا الصور وصغّرناها وأخفينا لوحات السيارات، والنسخ المعدلة متاحة بالرخصة نفسها. لا علاقة للمصورين بلُقطة.")}</p>
       <ul className="panel mt-8 divide-y divide-line">
         {PHOTO_CREDITS.map(({ key, photo, author, license, licenseUrl, source }) => {
           const demo = demos.get(key);

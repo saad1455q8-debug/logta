@@ -36,8 +36,8 @@ export default async function AdminContentPage() {
         <p className="mt-1 mb-4 text-sm text-muted">{t("يرفض الموقع أي إعلان أو رسالة تحتوي على إحداها، حتى داخل كلمة أطول.")}</p>
         <ul className="mb-5 flex flex-wrap gap-2">
           {unwrap(terms).map(({ id, term }) => (
-            <li key={id} className="flex items-center rounded-lg bg-tint ps-3">{term}
-              <ActionButton action={deleteBannedTerm.bind(null, id)} className="grid size-9 place-items-center text-muted hover:text-danger"><X className="size-4" aria-hidden="true" /><span className="sr-only">{t("حذف")} {term}</span></ActionButton></li>
+            <li key={id} className="flex items-center rounded-lg bg-tint ps-3"><bdi>{term}</bdi>
+              <ActionButton action={deleteBannedTerm.bind(null, id)} className="grid size-9 place-items-center text-muted hover:text-danger"><X className="size-4" aria-hidden="true" /><span className="sr-only">{t("حذف")} <bdi>{term}</bdi></span></ActionButton></li>
           ))}
         </ul>
         <BannedTermForm />

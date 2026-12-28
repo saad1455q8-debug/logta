@@ -20,7 +20,7 @@ const ENOUGH = 12;
 
 export default async function HomePage() {
   const t = await getT();
-  const [settings, categories] = await Promise.all([getSettings(), getCategories()]);
+  const [viewer, settings, categories] = await Promise.all([getViewer(), getSettings(), getCategories()]);
   return (
     <>
       <section className="bg-navy text-ivory">
@@ -37,6 +37,7 @@ export default async function HomePage() {
               <button className="btn rounded-full bg-navy px-6 text-white hover:bg-navy/90">{t("بحث")}</button>
             </form>
             <Link href="/sell" className="btn btn-gold mt-4 rounded-full px-7"><Plus className="size-5" aria-hidden="true" />{t("أضف إعلانك مجاناً")}</Link>
+            {!viewer && <p className="mt-4 text-sm text-ivory/80">{t("تصفّح بدون حساب.")} <Link href="/signup?next=%2Fsell" className="font-medium text-gold underline underline-offset-4">{t("سجّل لتنشر إعلانك مجاناً")}</Link></p>}
           </div>
         </div>
       </section>

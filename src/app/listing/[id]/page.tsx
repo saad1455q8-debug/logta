@@ -3,7 +3,7 @@ import { alternates, getT } from "@/lib/i18n/server";
 import { Link } from "@/components/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { ChevronRight, Clock, HandCoins, MapPin, Pencil, ShieldAlert, Star } from "lucide-react";
+import { ChevronRight, Clock, HandCoins, MapPin, Pencil, Star } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { ContactSeller } from "@/components/contact-seller";
 import { FavoriteButton } from "@/components/favorite-button";
@@ -11,11 +11,12 @@ import { Gallery } from "@/components/gallery";
 import { Breadcrumb, Description, Facts } from "@/components/listing-parts";
 import { ListingGrid } from "@/components/listing-card";
 import { canRenew, ExpiryDates, RenewButton } from "@/components/listing-expiry";
-import { RecordView, ShareButton } from "@/components/listing-extras";
+import { RecordView, ShareListing } from "@/components/listing-extras";
 import { FollowButton } from "@/components/follow-button";
 import { NegotiationStatus, OfferHistory } from "@/components/negotiation";
 import { MakeOffer } from "@/components/offers";
 import { Rating } from "@/components/rating";
+import { SafetyReminders } from "@/components/safety-reminders";
 import { ReportButton } from "@/components/report-button";
 import { Notice } from "@/components/ui";
 import { LoginLink } from "@/components/login-link";
@@ -135,11 +136,12 @@ export default async function ListingPage({ params }: Props) {
             </p>
           </div>
 
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             {isOwner
               ? listing.status !== "removed" && <Link href={`/dashboard/listings/${listing.id}/edit`} className="btn btn-outline flex-1"><Pencil className="size-5" aria-hidden="true" />{t("تعديل الإعلان")}</Link>
               : <FavoriteButton listingId={listing.id} initial={favorites.has(listing.id)} signedIn={!!viewer} withLabel />}
-            <ShareButton title={listing.title} />
+            {/* Others cannot open a listing that is not live. */}
+            {isLive && <ShareListing title={listing.title} url={SITE_URL + t.path(`/listing/${listing.id}`)} />}
           </div>
 
           {!isOwner && mine && viewer && (mine.deal || mine.offers.length > 0) && (
@@ -162,16 +164,13 @@ export default async function ListingPage({ params }: Props) {
               <ChevronRight className="size-5 text-muted rtl:rotate-180" aria-hidden="true" />
             </Link>
             {!isOwner && <div className="mt-4"><FollowButton sellerId={seller.id} initial={!!follow?.data} signedIn={!!viewer} className="btn btn-outline btn-sm w-full" /></div>}
-            {!isOwner && isLive && <div className="mt-5 border-t border-line pt-5"><ContactSeller listingId={listing.id} signedIn={!!viewer} hasWhatsapp={whatsapp.data === true} /></div>}
+            {!isOwner && isLive && <div className="mt-5 border-t border-line pt-5"><SafetyReminders /><ContactSeller listingId={listing.id} signedIn={!!viewer} hasWhatsapp={whatsapp.data === true} /></div>}
           </div>
 
           <div className="space-y-5 lg:hidden"><Description text={listing.description} /><Facts facts={facts} /></div>
 
           {!isOwner && (
-            <div className="text-sm">
-              <p className="flex gap-2.5 text-muted"><ShieldAlert className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden="true" /><span>{t("لا تحوّل أي مبلغ قبل استلام الغرض وفحصه.")} <Link href="/p/safety" className="link">{t("نصائح الأمان")}</Link></span></p>
-              <div className="mt-2"><ReportButton target="listing" id={listing.id} signedIn={!!viewer} /></div>
-            </div>
+            <div className="text-sm"><ReportButton target="listing" id={listing.id} signedIn={!!viewer} /></div>
           )}
         </div>
       </div>
